@@ -198,9 +198,9 @@ DOMAIN,jsdelivr.net,DIRECT
 DOMAIN,cdn.jsdelivr.net,DIRECT
 DOMAIN,fastly.jsdelivr.net,DIRECT
 DOMAIN,gcore.jsdelivr.net,DIRECT
-DOMAIN,raw.githubusercontent.com,DIRECT
-DOMAIN,github.com,DIRECT
-DOMAIN,githubusercontent.com,DIRECT
+DOMAIN,raw.githubusercontent.com,♻️ 自动选择
+DOMAIN,github.com,♻️ 自动选择
+DOMAIN,githubusercontent.com,♻️ 自动选择
 DOMAIN,gitlab.com,DIRECT
 DOMAIN,stackoverflow.com,DIRECT
 DOMAIN,mail.qq.com,DIRECT
@@ -346,7 +346,7 @@ DOMAIN,static.360buyimg.com,DIRECT
 DOMAIN,ccc-x.jd.com,DIRECT
 DOMAIN,dgw.c10r.facebook.com,DIRECT
 DOMAIN-SUFFIX,duolingo.com,DIRECT
-DOMAIN-SUFFIX,icloud.com,DIRECT
+DOMAIN-SUFFIX,icloud.com,🍎 苹果服务
 DOMAIN-SUFFIX,gcloudcs.com,DIRECT
 DOMAIN-SUFFIX,gcloud.qq.com,DIRECT
 DOMAIN-SUFFIX,gsdk.qq.com,DIRECT
@@ -359,8 +359,8 @@ DOMAIN-SUFFIX,voice.gcloudcs.com,DIRECT
 DOMAIN-SUFFIX,openspeech.cn,DIRECT
 DOMAIN-SUFFIX,7moor.com,DIRECT
 DOMAIN-SUFFIX,tpns.tencent.com,DIRECT
-DOMAIN-SUFFIX,github.com,DIRECT
-DOMAIN-SUFFIX,githubusercontent.com,DIRECT
+DOMAIN-SUFFIX,github.com,♻️ 自动选择
+DOMAIN-SUFFIX,githubusercontent.com,♻️ 自动选择
 DOMAIN-SUFFIX,shouji.sougou.com,DIRECT
 DOMAIN-SUFFIX,queniucf.com,DIRECT
 DOMAIN-SUFFIX,wscdns.com,DIRECT
