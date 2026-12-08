@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """裁剪小七模块中的 YouTube 相关内容, 把模块改名为 Sun定制模块,
+删掉模块置顶的 QUIC 拦截行 (它会拦死苹果 PCC relay 的 UDP),
 并改写模块自带的直连白名单:
 - icloud.com 整域改指「🍎 苹果服务」策略组 (跟随 Clash 方案的总开关)
 - GitHub 相关 5 行改指「♻️ 自动选择」 (GitHub 在国内直连不通)
 
 用法: python3 scripts/patch.py <上游文件> <输出文件>
-只做 5 处删除、1 处改名 (#!name 行) 和 6 处改写, 其余内容原样保留 (含原有换行符)。
+只做 6 处删除、1 处改名 (#!name 行) 和 6 处改写, 其余内容原样保留 (含原有换行符)。
 任一目标未按预期命中时以非零码退出, 避免上游改格式后悄悄产出坏文件。
 """
 import sys
 
 DROP_LINES = {
+    "AND,((PROTOCOL,UDP),(DEST-PORT,443)),REJECT",
     "DOMAIN,ads.youtube.com,REJECT",
     "DOMAIN,pagead2.googlevideo.com,REJECT",
     "DOMAIN,s.youtube.com,REJECT",
@@ -46,7 +48,7 @@ def main():
     with open(src, "r", encoding="utf-8", newline="") as f:
         lines = f.readlines()
 
-    counts = {"domain": 0, "script": 0, "hostname": 0, "name": 0}
+    counts = {"domain": 0, "script": 0, "hostname": 0, "name": 0, "quic": 0}
     replace_hits = {k: 0 for k in REPLACE_LINES}
     out = []
     for line in lines:
@@ -56,7 +58,10 @@ def main():
             out.append(NEW_NAME_LINE + eol)
             continue
         if body in DROP_LINES:
-            counts["domain"] += 1
+            if body.startswith("AND,"):
+                counts["quic"] += 1
+            else:
+                counts["domain"] += 1
             continue
         if body in REPLACE_LINES:
             replace_hits[body] += 1
@@ -74,6 +79,8 @@ def main():
         out.append(line)
 
     problems = []
+    if counts["quic"] != 1:
+        problems.append("QUIC block line hit %d (expected 1)" % counts["quic"])
     if counts["domain"] != 3:
         problems.append("DOMAIN target lines hit %d (expected 3)" % counts["domain"])
     if counts["script"] != 1:
@@ -93,7 +100,7 @@ def main():
 
     with open(dst, "w", encoding="utf-8", newline="") as f:
         f.writelines(out)
-    print("done: removed 3 domain lines, 1 script line, 1 hostname entry; renamed module; retargeted 1 icloud.com + 5 github whitelist lines")
+    print("done: removed QUIC block, 3 domain lines, 1 script line, 1 hostname entry; renamed module; retargeted 1 icloud.com + 5 github whitelist lines")
     return 0
 
 
