@@ -31,7 +31,7 @@ REPLACE_LINES = {
     "DOMAIN,githubusercontent.com,DIRECT": "DOMAIN,githubusercontent.com,♻️ 自动选择",
     "DOMAIN-SUFFIX,github.com,DIRECT": "DOMAIN-SUFFIX,github.com,♻️ 自动选择",
     "DOMAIN-SUFFIX,githubusercontent.com,DIRECT": "DOMAIN-SUFFIX,githubusercontent.com,♻️ 自动选择",
-    "DOMAIN-SUFFIX,graph.facebook.com,REJECT": "DOMAIN-SUFFIX,graph.facebook.com,🇺🇸 美国故障转移",
+    "DOMAIN-SUFFIX,graph.facebook.com,REJECT": "DOMAIN-SUFFIX,graph.facebook.com,♻️ 自动选择",
 }
 
 
