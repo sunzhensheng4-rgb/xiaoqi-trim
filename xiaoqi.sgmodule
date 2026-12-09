@@ -8881,7 +8881,7 @@ DOMAIN-SUFFIX,gen.alicdn.com,REJECT
 DOMAIN-SUFFIX,gentags.net,REJECT
 DOMAIN-SUFFIX,ggmmqq.com,REJECT
 DOMAIN-SUFFIX,gma.alicdn.com,REJECT
-DOMAIN-SUFFIX,graph.facebook.com,REJECT
+DOMAIN-SUFFIX,graph.facebook.com,🇺🇸 美国故障转移
 DOMAIN-SUFFIX,gw5.push.mcp.weibo.cn,REJECT
 DOMAIN-SUFFIX,gw6.push.mcp.weibo.cn,REJECT
 DOMAIN-SUFFIX,hiaiabc.com,REJECT
