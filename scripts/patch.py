@@ -2,7 +2,10 @@
 """小七模块 -> Sun定制模块(精简版)。
 
 在原 patch 基础上(删 YouTube/QUIC、改名、icloud/GitHub/graph 改指)再做精简:
-- [Rule] 全部保留(域名级广告拦截不丢)
+- [Rule] 只保留中国 App 相关 + YouTube/Google 广告相关; 明确外国广告
+  品牌/外国国别域名删除。白名单(DIRECT/PROXY)、push.apple.com 直连、
+  icloud/GitHub/graph 改指规则全部保留。无法判定归属的域名保守保留,
+  避免误删中国小厂广告 SDK(拼音域名大量存在, 误判代价是开屏广告回来)
 - [Header Rewrite]/[URL Rewrite]/[Body Rewrite]/[Map Local]/[Script]
   只保留 Sun 手机上装了的 App 相关条目 + 通用广告 SDK(穿山甲/优量汇等,
   开屏广告多走这些 SDK), 其余 App 的脚本/改写全部删除
@@ -93,6 +96,159 @@ DENY_NAME_PREFIXES = (
 SLIM_SECTIONS = {"Header Rewrite", "URL Rewrite", "Body Rewrite",
                  "Map Local", "Script"}
 
+# [Rule] 精简: YouTube/Google 广告基础设施保留(用户明确要求留 YouTube)
+RULE_YOUTUBE_KEYS = [
+    "youtube", "googlevideo", "ytimg", "ggpht", "doubleclick",
+    "googlesyndication", "googleadservices", "googleads.",
+    "googleadsserving", "pagead2.", "pagead.", "pagead-",
+    "ad.google", "2mdn.net",
+]
+# 明确外国广告/追踪品牌(子串匹配)。注意不要放 adx/adtech 等通用词,
+# 会误杀中国域名(adx.ximalaya.com 等)
+RULE_FOREIGN_KEYS = [
+    "yahoo", "adobe", "microsoft", "msn.com", "msads", "bing.com",
+    "amazon", "cloudfront", "facebook", "twitter", "tiktok",
+    "spotify", "snapchat", "instagram", "pinterest", "linkedin",
+    "reddit", "twitch", "netflix", "hulu", "duolingo", "viber",
+    "truecaller", "waze.com", "zalo", "tumblr", "deviantart",
+    "adultfriendfinder", "trafficjunky", "trafficfactory",
+    "criteo", "rubiconproject", "moatads", "smartadserver",
+    "onetad", "zemanta", "zedo.com", "yieldmanager", "viglink",
+    "lycos", "braze", "mgid", "marketgid", "taboola", "outbrain",
+    "pubmatic", "openx", "adroll", "quantcast", "scorecardresearch",
+    "chartbeat", "hotjar", "mixpanel", "amplitude", "appsflyer",
+    "adjust.", "kochava", "singular.net", "ironsource", "chartboost",
+    "tapjoy", "fyber", "adcolony", "liftoff", "applovin", "vungle",
+    "unity3d", "unityads", "inmobi", "serving-sys", "pangle.io",
+    "sgsnssdk", "byteoversea", "algolianet", "appnexus", "adnxs",
+    "adsafeprotected", "amazon-adsystem", "bidswitch", "bluekai",
+    "casalemedia", "contextweb", "crwdcntrl", "demdex",
+    "doubleverify", "everesttech", "eyeota", "flashtalking",
+    "freewheel", "google-analytics", "googleanalytics",
+    "googletagmanager", "googletagservices", "crashlytics",
+    "firebase", "app-measurement", "indexww", "innovid",
+    "integralads", "kargo", "krxd", "lotame", "mathtag",
+    "mediamath", "narrative", "neustar", "newrelic", "nielsen",
+    "onesignal", "openweb", "optimizely", "permutive", "playbuzz",
+    "prebid", "pulsepoint", "qualtrics", "revcontent", "rhythmone",
+    "rlcdn", "rtbhouse", "sailthru", "seedtag", "sharethrough",
+    "smaato", "smartclip", "sovrn", "spotx", "stickyads",
+    "teads", "thetradedesk", "triplelift", "undertone", "unruly",
+    "verizon", "videoplaza", "vizury", "weborama", "xaxis",
+    "yieldlab", "yieldmo", "adform", "adition", "adkernel",
+    "admanmedia", "admixer", "adtima", "advertising.com",
+    "affilinet", "akamai", "appier", "atdmt", "auditude",
+    "conversant", "cpxinteractive", "districtm", "dotomi",
+    "exelator", "innovid", "intentiq", "marinsoftware",
+    "mediarithmics", "nexage", "oraclecloud", "owneriq",
+    "parrable", "polar", "qubit", "retargeter", "richrelevance",
+    "rockyou", "salesforce", "sascdn", "segment.io", "segment.com",
+    "simpli.fi", "sumo.com", "tapad", "tremor", "turn.com",
+    "usabilla", "veinteractive", "vibrant", "viewdeos",
+    "viralize", "visiblemeasures", "visualdna", "w55c",
+    "yieldoptimizer", "ziffdavis", "adcash", "adnow",
+    "flurry", "popads.net", "statcounter", "quantserve", "optimix",
+    "aol.com", "leadbolt", "supersonicads", "herokuapp",
+    "cachefly", "rovio", "daum.net", "mozilla", "adsrvr",
+    "addthis", "cbsi.com", "vidible", "365scores", "presage.io",
+    "inner-active", "popin.cc", "ad-stir", "sphdigital",
+    "toast.com", "headlines.pw", "b-cdn.net", ".go.com", ",go.com,",
+    "madserving", "virtual-nights", "kajicam", "marketo",
+    ".apple.com", ",apple.com,", ".icloud.com", ".google.com",
+    ",google.com,", ".googleapis.com", ".gstatic.com", "fonts.gstatic", "yandex", "mail.ru", "vk.com", "ok.ru",
+    "samsung", "hoyoverse", "garena", "supercell", "zynga",
+    "ubisoft", "activision", "epicgames", "roblox", "minecraft",
+    "shopee", "lazada", "tokopedia", "flipkart", "paytm",
+    "zomato", "swiggy", "kakao", "naver", "rakuten", "mercari",
+    "niconico", "pixiv", "booking.com", "expedia", "airbnb",
+    "grab.com", "gojek", "uber.com", "lyft.com",
+]
+# 中国相关关键词(命中则保留, 优先级高于外国国别后缀, 如 ele.me)
+RULE_CHINA_KEYS = [
+    ".cn", ".hk", ".tw", "china", "chinese", "oss-cn", "-cn.",
+    "baidu", "bdimg", "bdstatic", "bcebos", "baidubce", "qq.com",
+    "gtimg", "qpic", "tencent", "weixin", "wechat", "alibaba",
+    "taobao", "tmall", "alicdn", "aliyuncs", "alipay", "alimama",
+    "tanx", "cainiao", "xianyu", "goofish", "jd.com", "jingdong",
+    "meituan", "dianping", "sankuai", "douyin", "snssdk", "pstatp",
+    "byteimg", "zijieapi", "bytedance", "toutiao", "pangolin",
+    "pglstatp", "fqnovel", "ixigua", "qishui", "hongguo", "amemv",
+    "bilibili", "bilivideo", "hdslb", "biliapi", "weibo", "sina",
+    "zhihu", "xiaohongshu", "xhscdn", "kuaishou", "gifshow",
+    "yximgs", "ksapisrv", "iqiyi", "youku", "mgtv", "hunantv",
+    "sohu", "netease", "163.com", "126.net", "127.net", "xiaomi",
+    "miui", "mi.com", "huawei", "hicloud", "dbankcloud", "honor",
+    "oppo", "heytap", "vivo", "meizu", "lenovo", "sogou", "kugou",
+    "kuwo", "ximalaya", "douban", "ctrip", "amap", "autonavi",
+    "didi", "xiaojukeji", "didapinche", "udache", "pinduoduo",
+    "yangkeduo", "ele.me", "autohome", "anjuke", "58.com", "58cdn",
+    "zhuanzhuan", "zhipin", "wps", "kingsoft", "dingtalk",
+    "feishu", "youdao", "ireader", "qidian", "wtzw", "huya",
+    "douyu", "yy.com", "soulapp", "immomo", "umeng", "getui",
+    "jpush", "jiguang", "gepush", "mob.com", "youmi", "sigmob",
+    "mintegral", "mobvista", "topon", "tradplus", "anythink",
+    "adkwai", "adukwai", "gdtimg", "miaozhen", "gridsum",
+    "sensorsdata", "talkingdata", "myqcloud", "qcloud", "ksyun",
+    "qiniu", "upyun", "cctv", "yangshipin", "miguvideo", "cmvideo",
+    "10086", "10010", "icbc", "ccb.com", "cmbchina", "spdb",
+    "bankcomm", "unionpay", "95516", "sf-express", "shunfeng",
+    "caiyun", "cyapi", "meitu", "ezviz", "ys7.com", "hisense",
+    "hismarttv", "haier", "midea", "gree", "tcl", "skyworth",
+    "changhong", "konka", "letv", "pptv", "funshion", "baofeng",
+    "xunlei", "sandai", "ucweb", "uc.cn", "quark", "sm.cn",
+    "360.cn", "qihoo", "ijinshan", "jinshan", "2345", "zol.com",
+    "pconline", "eastmoney", "xueqiu", "caixin", "huxiu", "36kr",
+    "coolapk", "smzdm", "zuimeitianqi", "inveno", "moji",
+    "12306", "12123", "hktvmall", "ettoday", "vpon", "ifeng",
+    "babytree", "hupu", "kankan", "gitv", "gameley", "maoyan",
+    "suning", "dangdang", "renren", "growingio", "volces",
+    "bytescm", "volceapplog", "oceanengine", "huazhu", "eastday",
+    "yinyuetai", "csdn", "qznovelvod", "shifen", "zybang",
+    "zhangyue", "hellobike", "variflight", "iciba", "ganji",
+    "bitauto", "yidianzixun", "fenbi", "manhuaren", "oray",
+    "18183", "120ask", "uusee", "qhimg", "leju", "ku6.com",
+    "baomihua", "jesgoo", "ykimg", "myzaker", "aipai", "yxdown",
+    "51cto", "dianjoy", "dianru", "jxedt", "beijing", "shanghai",
+    "shenzhen", "guangzhou", "hangzhou", "chengdu", "wuhan",
+    "nanjing", "tianjin", "chongqing", "suzhou", "dongguan",
+    "foshan", "ningbo", "qingdao", "dalian", "xiamen", "kunming",
+    "harbin", "jinan", "fuzhou", "changsha", "zhengzhou",
+    "taiyuan", "hefei", "nanchang", "guiyang", "nanning",
+    "lanzhou", "haikou", "yinchuan", "xining", "hohhot",
+    "urumqi", "lhasa", "shenyang", "changchun", "wuxi", "zhuhai",
+]
+# 外国国别后缀(域名以此结尾则删; .io/.me/.co/.pw/.asia 多为外国服务)
+RULE_FOREIGN_TLDS = (
+    ".vn", ".jp", ".de", ".ru", ".uk", ".cz", ".pl", ".eu", ".it",
+    ".nl", ".fr", ".es", ".kr", ".in", ".id", ".th", ".my", ".sg",
+    ".au", ".ca", ".br", ".mx", ".tr", ".za", ".ae", ".sa", ".eg",
+    ".ng", ".ke", ".ph", ".pk", ".bd", ".lk", ".np", ".mm", ".kh",
+    ".la", ".mn", ".kz", ".uz", ".ua", ".by", ".ro", ".hu", ".gr",
+    ".pt", ".se", ".no", ".dk", ".fi", ".ie", ".ch", ".at", ".be",
+    ".nz", ".ar", ".cl", ".io", ".me", ".co", ".pw", ".asia",
+    ".co.jp", ".co.uk", ".com.vn", ".com.br", ".com.mx",
+    ".com.au", ".com.sg", ".com.my", ".com.ph", ".com.tr",
+    ".com.ar", ".com.co", ".com.pe", ".com.ve", ".com.ec",
+)
+
+
+def keep_rule_line(body):
+    """[Rule] 行是否保留。非 REJECT(白名单/push/改指)全留;
+    REJECT 只留 YouTube/Google 广告 + 中国相关 + 无法判定者。"""
+    low = body.lower().replace("\\.", ".")
+    if ",reject" not in low:
+        return True
+    if any(k in low for k in RULE_YOUTUBE_KEYS):
+        return True
+    if any(k in low for k in RULE_FOREIGN_KEYS):
+        return False
+    if any(k in low for k in RULE_CHINA_KEYS):
+        return True
+    for tok in re.findall(r"[a-z0-9*_-]+(?:\.[a-z0-9*_-]+)+", low):
+        if tok.endswith(RULE_FOREIGN_TLDS):
+            return False
+    return True
+
 
 def split_eol(line):
     if line.endswith("\r\n"):
@@ -145,6 +301,14 @@ def main():
             continue
         if body.startswith(SCRIPT_PREFIX):
             counts["script"] += 1
+            continue
+        if section == "Rule" and body.strip() \
+                and not body.strip().startswith("#"):
+            st = slim_stats.setdefault("Rule", [0, 0])
+            st[0] += 1
+            if keep_rule_line(body):
+                st[1] += 1
+                out.append(line)
             continue
         if section in SLIM_SECTIONS and body.strip() \
                 and not body.strip().startswith("#"):
