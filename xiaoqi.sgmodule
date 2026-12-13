@@ -197,9 +197,9 @@ DOMAIN,jsdelivr.net,DIRECT
 DOMAIN,cdn.jsdelivr.net,DIRECT
 DOMAIN,fastly.jsdelivr.net,DIRECT
 DOMAIN,gcore.jsdelivr.net,DIRECT
-DOMAIN,raw.githubusercontent.com,♻️ 自动选择
-DOMAIN,github.com,♻️ 自动选择
-DOMAIN,githubusercontent.com,♻️ 自动选择
+DOMAIN,raw.githubusercontent.com,🇯🇵 日本
+DOMAIN,github.com,🇯🇵 日本
+DOMAIN,githubusercontent.com,🇯🇵 日本
 DOMAIN,gitlab.com,DIRECT
 DOMAIN,stackoverflow.com,DIRECT
 DOMAIN,mail.qq.com,DIRECT
@@ -358,8 +358,8 @@ DOMAIN-SUFFIX,voice.gcloudcs.com,DIRECT
 DOMAIN-SUFFIX,openspeech.cn,DIRECT
 DOMAIN-SUFFIX,7moor.com,DIRECT
 DOMAIN-SUFFIX,tpns.tencent.com,DIRECT
-DOMAIN-SUFFIX,github.com,♻️ 自动选择
-DOMAIN-SUFFIX,githubusercontent.com,♻️ 自动选择
+DOMAIN-SUFFIX,github.com,🇯🇵 日本
+DOMAIN-SUFFIX,githubusercontent.com,🇯🇵 日本
 DOMAIN-SUFFIX,shouji.sougou.com,DIRECT
 DOMAIN-SUFFIX,queniucf.com,DIRECT
 DOMAIN-SUFFIX,wscdns.com,DIRECT
@@ -7524,7 +7524,7 @@ DOMAIN-SUFFIX,gen.alicdn.com,REJECT
 DOMAIN-SUFFIX,gentags.net,REJECT
 DOMAIN-SUFFIX,ggmmqq.com,REJECT
 DOMAIN-SUFFIX,gma.alicdn.com,REJECT
-DOMAIN-SUFFIX,graph.facebook.com,♻️ 自动选择
+DOMAIN-SUFFIX,graph.facebook.com,🌐 Muse香港
 DOMAIN-SUFFIX,gw5.push.mcp.weibo.cn,REJECT
 DOMAIN-SUFFIX,gw6.push.mcp.weibo.cn,REJECT
 DOMAIN-SUFFIX,hiaiabc.com,REJECT
