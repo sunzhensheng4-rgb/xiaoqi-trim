@@ -37,12 +37,12 @@ NAME_PREFIX = "#!name="
 NEW_NAME_LINE = "#!name=Sun定制模块"
 REPLACE_LINES = {
     "DOMAIN-SUFFIX,icloud.com,DIRECT": "DOMAIN-SUFFIX,icloud.com,🍎 苹果服务",
-    "DOMAIN,raw.githubusercontent.com,DIRECT": "DOMAIN,raw.githubusercontent.com,♻️ 自动选择",
-    "DOMAIN,github.com,DIRECT": "DOMAIN,github.com,♻️ 自动选择",
-    "DOMAIN,githubusercontent.com,DIRECT": "DOMAIN,githubusercontent.com,♻️ 自动选择",
-    "DOMAIN-SUFFIX,github.com,DIRECT": "DOMAIN-SUFFIX,github.com,♻️ 自动选择",
-    "DOMAIN-SUFFIX,githubusercontent.com,DIRECT": "DOMAIN-SUFFIX,githubusercontent.com,♻️ 自动选择",
-    "DOMAIN-SUFFIX,graph.facebook.com,REJECT": "DOMAIN-SUFFIX,graph.facebook.com,♻️ 自动选择",
+    "DOMAIN,raw.githubusercontent.com,DIRECT": "DOMAIN,raw.githubusercontent.com,🇯🇵 日本",
+    "DOMAIN,github.com,DIRECT": "DOMAIN,github.com,🇯🇵 日本",
+    "DOMAIN,githubusercontent.com,DIRECT": "DOMAIN,githubusercontent.com,🇯🇵 日本",
+    "DOMAIN-SUFFIX,github.com,DIRECT": "DOMAIN-SUFFIX,github.com,🇯🇵 日本",
+    "DOMAIN-SUFFIX,githubusercontent.com,DIRECT": "DOMAIN-SUFFIX,githubusercontent.com,🇯🇵 日本",
+    "DOMAIN-SUFFIX,graph.facebook.com,REJECT": "DOMAIN-SUFFIX,graph.facebook.com,🌐 Muse香港",
 }
 
 # Sun 装了的 App 的域名/名称关键词(小写子串匹配, 匹配范围不含 script-path,
