@@ -34,7 +34,7 @@ SCRIPT_PREFIX = "YouTube响应体 = type=http-response"
 HOSTNAME_PREFIX = "hostname = %APPEND% "
 HOSTNAME_DROP = "youtubei.googleapis.com"
 NAME_PREFIX = "#!name="
-NEW_NAME_LINE = "#!name=Sun定制模块"
+NEW_NAME_LINE = "#!name=Sun定制模块-KL全排除"
 REPLACE_LINES = {
     "DOMAIN-SUFFIX,icloud.com,DIRECT": "DOMAIN-SUFFIX,icloud.com,🍎 苹果服务",
     "DOMAIN,raw.githubusercontent.com,DIRECT": "DOMAIN,raw.githubusercontent.com,🇯🇵 日本",
@@ -49,7 +49,7 @@ REPLACE_LINES = {
 # 避免脚本托管在 github 上导致全部误留)
 APP_KEYS = [
     # 微信/QQ/腾讯系
-    "weixin", "wechat", "servicewechat", "qq.com", "tencentmusic",
+    "tencentmusic",
     "tencentvideo", "v.qq", "y.qq", "qqmusic",
     # 阿里系: 支付宝/淘宝/闲鱼/菜鸟/阿里云盘
     "alipay", "alicdn", "taobao", "tmall", "xianyu", "goofish",
@@ -82,7 +82,7 @@ APP_KEYS = [
     "meta.ai", "deepseek", "telegram", "tiktok", "twitter",
     "github", "gmail",
     # 通用广告 SDK(各 App 开屏多走这些, 保留才去得干净)
-    "pangolin", "pglstatp", "gdt.qq", "ads.qq", "e.qq",
+    "pangolin", "pglstatp",
     "ksad", "sigmob", "beizi", "mobads", "doubleclick",
     "googleads", "adsense", "adunion", "tanx", "alimama",
 ]
@@ -95,6 +95,23 @@ DENY_NAME_PREFIXES = (
 )
 SLIM_SECTIONS = {"Header Rewrite", "URL Rewrite", "Body Rewrite",
                  "Map Local", "Script"}
+# KL全排除: 微信/QQ/康力不拦截不解密, 国内直连置顶
+KL_EXCLUDE_KEYS = ["weixin","wechat","servicewechat","qq.com","qpic","gtimg","tenpay","canny","idqqimg","qlogo","wechatpay"]
+KL_DIRECT_RULES = [
+ "DOMAIN-SUFFIX,servicewechat.com,DIRECT",
+ "DOMAIN-SUFFIX,weixin.qq.com,DIRECT",
+ "DOMAIN-SUFFIX,wechat.com,DIRECT",
+ "DOMAIN-SUFFIX,qq.com,DIRECT",
+ "DOMAIN-SUFFIX,canny-elevator.com,DIRECT",
+ "DOMAIN-SUFFIX,cannyelevator.com,DIRECT",
+ "DOMAIN-SUFFIX,tenpay.com,DIRECT",
+ "DOMAIN,push.apple.com,DIRECT",
+]
+KL_MITM_NEG = ["-*.qq.com","-*.weixin.qq.com","-*.wechat.com","-*.servicewechat.com","-*.qpic.cn","-*.gtimg.cn","-*.idqqimg.com","-*.qlogo.cn","-*.tenpay.com","-*.wechatpay.cn","-*.canny-elevator.com","-*.cannyelevator.com","-*.myqcloud.com"]
+def kl_excluded(body):
+    low=body.lower().replace("\\.",".")
+    return any(k in low for k in KL_EXCLUDE_KEYS)
+
 
 # [Rule] 精简: YouTube/Google 广告基础设施保留(用户明确要求留 YouTube)
 RULE_YOUTUBE_KEYS = [
@@ -236,6 +253,8 @@ def keep_rule_line(body):
     """[Rule] 行是否保留。非 REJECT(白名单/push/改指)全留;
     REJECT 只留 YouTube/Google 广告 + 中国相关 + 无法判定者。"""
     low = body.lower().replace("\\.", ".")
+    if kl_excluded(body) and ",reject" in low:
+        return False
     if ",reject" not in low:
         return True
     if any(k in low for k in RULE_YOUTUBE_KEYS):
@@ -263,6 +282,8 @@ def keep_slim_line(body):
     if name.startswith(DENY_NAME_PREFIXES):
         return False
     hay = body.lower().split("script-path=")[0]
+    if kl_excluded(hay):
+        return False
     return any(k in hay for k in APP_KEYS)
 
 
@@ -287,6 +308,9 @@ def main():
         if m:
             section = m.group(1)
             out.append(line)
+            if section == "Rule":
+                for r in KL_DIRECT_RULES:
+                    out.append(r + (eol or "\n"))
             continue
         if body.startswith(NAME_PREFIX):
             counts["name"] += 1
@@ -337,11 +361,13 @@ def main():
         for e in entries:
             host_total += 1
             core = e.strip().lstrip("-").lstrip("*").lstrip(".").lower()
+            if kl_excluded(core):
+                continue
             if core and (core in blob
                          or any(k in core for k in APP_KEYS)):
                 kept_entries.append(e)
                 host_kept += 1
-        out[idx] = HOSTNAME_PREFIX + ",".join(kept_entries) + eol
+        out[idx] = HOSTNAME_PREFIX + ",".join(KL_MITM_NEG + kept_entries) + eol
 
     problems = []
     if counts["quic"] != 1:
