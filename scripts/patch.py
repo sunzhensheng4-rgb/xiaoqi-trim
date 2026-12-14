@@ -96,7 +96,7 @@ DENY_NAME_PREFIXES = (
 SLIM_SECTIONS = {"Header Rewrite", "URL Rewrite", "Body Rewrite",
                  "Map Local", "Script"}
 # KL全排除: 微信/QQ/康力不拦截不解密, 国内直连置顶
-KL_EXCLUDE_KEYS = ["weixin","wechat","servicewechat","qq.com","qpic","gtimg","tenpay","canny","idqqimg","qlogo","wechatpay"]
+KL_EXCLUDE_KEYS = ["weixin","wechat","servicewechat","qq.com","qpic","gtimg","tenpay","canny","idqqimg","qlogo","wechatpay","wxpay","wxs.qq","wxsnsdy","mmbiz"]
 KL_DIRECT_RULES = [
  "DOMAIN-SUFFIX,servicewechat.com,DIRECT",
  "DOMAIN-SUFFIX,weixin.qq.com,DIRECT",
@@ -105,9 +105,10 @@ KL_DIRECT_RULES = [
  "DOMAIN-SUFFIX,canny-elevator.com,DIRECT",
  "DOMAIN-SUFFIX,cannyelevator.com,DIRECT",
  "DOMAIN-SUFFIX,tenpay.com,DIRECT",
+ "DOMAIN-SUFFIX,wxpay.com,DIRECT",
  "DOMAIN,push.apple.com,DIRECT",
 ]
-KL_MITM_NEG = ["-*.qq.com","-*.weixin.qq.com","-*.wechat.com","-*.servicewechat.com","-*.qpic.cn","-*.gtimg.cn","-*.idqqimg.com","-*.qlogo.cn","-*.tenpay.com","-*.wechatpay.cn","-*.canny-elevator.com","-*.cannyelevator.com","-*.myqcloud.com"]
+KL_MITM_NEG = ["-*.qq.com","-*.weixin.qq.com","-*.wechat.com","-*.servicewechat.com","-*.qpic.cn","-*.gtimg.cn","-*.idqqimg.com","-*.qlogo.cn","-*.tenpay.com","-*.wechatpay.cn","-*.wxpay.com","-*.canny-elevator.com","-*.cannyelevator.com","-*.myqcloud.com"]
 def kl_excluded(body):
     low=body.lower().replace("\\.",".")
     return any(k in low for k in KL_EXCLUDE_KEYS)
