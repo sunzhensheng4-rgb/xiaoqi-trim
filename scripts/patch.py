@@ -34,7 +34,7 @@ SCRIPT_PREFIX = "YouTube响应体 = type=http-response"
 HOSTNAME_PREFIX = "hostname = %APPEND% "
 HOSTNAME_DROP = "youtubei.googleapis.com"
 NAME_PREFIX = "#!name="
-NEW_NAME_LINE = "#!name=Sun定制模块-KL全排除"
+NEW_NAME_LINE = "#!name=Sun定制模块-微信全放行"
 REPLACE_LINES = {
     "DOMAIN-SUFFIX,icloud.com,DIRECT": "DOMAIN-SUFFIX,icloud.com,🍎 苹果服务",
     "DOMAIN,raw.githubusercontent.com,DIRECT": "DOMAIN,raw.githubusercontent.com,🇯🇵 日本",
