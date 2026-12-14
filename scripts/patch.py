@@ -34,10 +34,10 @@ SCRIPT_PREFIX = "YouTube响应体 = type=http-response"
 HOSTNAME_PREFIX = "hostname = %APPEND% "
 HOSTNAME_DROP = "youtubei.googleapis.com"
 NAME_PREFIX = "#!name="
-NEW_NAME_LINE = "#!name=Sun定制模块-去彩云行"
+NEW_NAME_LINE = "#!name=Sun定制模块-先广告后直连"
 # 彩云 Map Local 模拟文件下载不了, App 每行跳过并报错, 整行剔除
 # (只删这一行, 彩云其他去广告脚本/改写保留)
-DROP_SUBSTRINGS = ("mocks/caiyun.json",)
+DROP_SUBSTRINGS = ("mocks/caiyun.json", "iasdkauth", "amdc", "mobiledispatch")
 REPLACE_LINES = {
     "DOMAIN-SUFFIX,icloud.com,DIRECT": "DOMAIN-SUFFIX,icloud.com,🍎 苹果服务-苹果·iCloud",
     "DOMAIN,raw.githubusercontent.com,DIRECT": "DOMAIN,raw.githubusercontent.com,🇯🇵 日本-X·YT·GitHub·Gmail·Spotify",
@@ -108,20 +108,241 @@ DENY_NAME_PREFIXES = (
 )
 SLIM_SECTIONS = {"Header Rewrite", "URL Rewrite", "Body Rewrite",
                  "Map Local", "Script"}
-# KL全排除: 微信/QQ/康力不拦截不解密, 国内直连置顶
-KL_EXCLUDE_KEYS = ["weixin","wechat","servicewechat","qq.com","qpic","gtimg","tenpay","canny","idqqimg","qlogo","wechatpay","wxpay","wxs.qq","wxsnsdy","mmbiz"]
+# KL全排除: 微信/QQ/康力不拦截不解密; 先广告后国内直连(与方案一致,
+# 国内后缀直连排在全部广告 REJECT 之后, 苹果推送直连仍第一)
+KL_EXCLUDE_KEYS = ["amdc","alipay","kfc.com.cn","yumchina","weixin","wechat","servicewechat","qq.com","qpic","gtimg","tenpay","canny","idqqimg","qlogo","wechatpay","wxpay","wxs.qq","wxsnsdy","mmbiz"]
 KL_DIRECT_RULES = [
- "DOMAIN-SUFFIX,servicewechat.com,DIRECT",
- "DOMAIN-SUFFIX,weixin.qq.com,DIRECT",
- "DOMAIN-SUFFIX,wechat.com,DIRECT",
- "DOMAIN-SUFFIX,qq.com,DIRECT",
- "DOMAIN-SUFFIX,canny-elevator.com,DIRECT",
- "DOMAIN-SUFFIX,cannyelevator.com,DIRECT",
- "DOMAIN-SUFFIX,tenpay.com,DIRECT",
- "DOMAIN-SUFFIX,wxpay.com,DIRECT",
+ "DOMAIN-SUFFIX,cn,DIRECT",
+ "DOMAIN-SUFFIX,tencent.com,DIRECT",
+ "DOMAIN-SUFFIX,alipay.com,DIRECT",
+ "DOMAIN-SUFFIX,alipayobjects.com,DIRECT",
+ "DOMAIN-SUFFIX,taobao.com,DIRECT",
+ "DOMAIN-SUFFIX,tmall.com,DIRECT",
+ "DOMAIN-SUFFIX,jd.com,DIRECT",
+ "DOMAIN-SUFFIX,jdcdn.com,DIRECT",
+ "DOMAIN-SUFFIX,baidu.com,DIRECT",
+ "DOMAIN-SUFFIX,bdstatic.com,DIRECT",
+ "DOMAIN-SUFFIX,bytedance.com,DIRECT",
+ "DOMAIN-SUFFIX,douyin.com,DIRECT",
+ "DOMAIN-SUFFIX,douyincdn.com,DIRECT",
+ "DOMAIN-SUFFIX,toutiao.com,DIRECT",
+ "DOMAIN-SUFFIX,snssdk.com,DIRECT",
+ "DOMAIN-SUFFIX,bilibili.com,DIRECT",
+ "DOMAIN-SUFFIX,biliapi.net,DIRECT",
+ "DOMAIN-SUFFIX,hdslb.com,DIRECT",
+ "DOMAIN-SUFFIX,xiaohongshu.com,DIRECT",
+ "DOMAIN-SUFFIX,xhscdn.com,DIRECT",
+ "DOMAIN-SUFFIX,meituan.com,DIRECT",
+ "DOMAIN-SUFFIX,meituan.net,DIRECT",
+ "DOMAIN-SUFFIX,dianping.com,DIRECT",
+ "DOMAIN-SUFFIX,didiglobal.com,DIRECT",
+ "DOMAIN-SUFFIX,diditaxi.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,163.com,DIRECT",
+ "DOMAIN-SUFFIX,netease.com,DIRECT",
+ "DOMAIN-SUFFIX,126.net,DIRECT",
+ "DOMAIN-SUFFIX,sina.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,weibo.com,DIRECT",
+ "DOMAIN-SUFFIX,weibo.cn,DIRECT",
+ "DOMAIN-SUFFIX,zhihu.com,DIRECT",
+ "DOMAIN-SUFFIX,zhimg.com,DIRECT",
+ "DOMAIN-SUFFIX,kuaishou.com,DIRECT",
+ "DOMAIN-SUFFIX,kwimgs.com,DIRECT",
+ "DOMAIN-SUFFIX,pinduoduo.com,DIRECT",
+ "DOMAIN-SUFFIX,yangkeduo.com,DIRECT",
+ "DOMAIN-SUFFIX,mi.com,DIRECT",
+ "DOMAIN-SUFFIX,xiaomi.com,DIRECT",
+ "DOMAIN-SUFFIX,huawei.com,DIRECT",
+ "DOMAIN-SUFFIX,vmall.com,DIRECT",
+ "DOMAIN-SUFFIX,vivo.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,oppo.com,DIRECT",
+ "DOMAIN-SUFFIX,iqiyi.com,DIRECT",
+ "DOMAIN-SUFFIX,youku.com,DIRECT",
+ "DOMAIN-SUFFIX,ctrip.com,DIRECT",
+ "DOMAIN-SUFFIX,12306.cn,DIRECT",
+ "DOMAIN-SUFFIX,bankcomm.com,DIRECT",
+ "DOMAIN-SUFFIX,citicbank.com,DIRECT",
+ "DOMAIN-SUFFIX,cebbank.com,DIRECT",
+ "DOMAIN-SUFFIX,icbc.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,ccb.com,DIRECT",
+ "DOMAIN-SUFFIX,abchina.com,DIRECT",
+ "DOMAIN-SUFFIX,bankofchina.com,DIRECT",
+ "DOMAIN-SUFFIX,psbc.com,DIRECT",
+ "DOMAIN-SUFFIX,csair.com,DIRECT",
+ "DOMAIN-SUFFIX,ceair.com,DIRECT",
+ "DOMAIN-SUFFIX,airchina.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,hnair.com,DIRECT",
+ "DOMAIN-SUFFIX,sf-express.com,DIRECT",
+ "DOMAIN-SUFFIX,zto.com,DIRECT",
+ "DOMAIN-SUFFIX,yto.net.cn,DIRECT",
+ "DOMAIN-SUFFIX,sto.cn,DIRECT",
+ "DOMAIN-SUFFIX,yundaex.com,DIRECT",
+ "DOMAIN-SUFFIX,jd-express.com,DIRECT",
+ "DOMAIN-SUFFIX,qunar.com,DIRECT",
+ "DOMAIN-SUFFIX,lenovo.com,DIRECT",
+ "DOMAIN-SUFFIX,umeng.com,DIRECT",
+ "DOMAIN-SUFFIX,10086.com,DIRECT",
+ "DOMAIN-SUFFIX,ct10000.com,DIRECT",
+ "DOMAIN-SUFFIX,chinaunicom.com,DIRECT",
+ "DOMAIN-SUFFIX,chinatelecom.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,amap.com,DIRECT",
+ "DOMAIN-SUFFIX,autonavi.com,DIRECT",
+ "DOMAIN-SUFFIX,gaode.com,DIRECT",
+ "DOMAIN-SUFFIX,map.baidu.com,DIRECT",
+ "DOMAIN-SUFFIX,dingtalk.com,DIRECT",
+ "DOMAIN-SUFFIX,feishu.cn,DIRECT",
+ "DOMAIN-SUFFIX,larkoffice.com,DIRECT",
+ "DOMAIN-SUFFIX,work.weixin.qq.com,DIRECT",
+ "DOMAIN-SUFFIX,qqmusic.qq.com,DIRECT",
+ "DOMAIN-SUFFIX,kugou.com,DIRECT",
+ "DOMAIN-SUFFIX,kuwo.cn,DIRECT",
+ "DOMAIN-SUFFIX,migu.cn,DIRECT",
+ "DOMAIN-SUFFIX,ximalaya.com,DIRECT",
+ "DOMAIN-SUFFIX,douban.com,DIRECT",
+ "DOMAIN-SUFFIX,doubanio.com,DIRECT",
+ "DOMAIN-SUFFIX,smzdm.com,DIRECT",
+ "DOMAIN-SUFFIX,antgroup.com,DIRECT",
+ "DOMAIN-SUFFIX,alibaba.com,DIRECT",
+ "DOMAIN-SUFFIX,alibabachengdun.com,DIRECT",
+ "DOMAIN-SUFFIX,aliapp.org,DIRECT",
+ "DOMAIN-SUFFIX,ele.me,DIRECT",
+ "DOMAIN-SUFFIX,cainiao.com,DIRECT",
+ "DOMAIN-SUFFIX,goofish.com,DIRECT",
+ "DOMAIN-SUFFIX,unionpay.com,DIRECT",
+ "DOMAIN-SUFFIX,95516.com,DIRECT",
+ "DOMAIN-SUFFIX,cmbchina.com,DIRECT",
+ "DOMAIN-SUFFIX,kfc.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,yumchina.com,DIRECT",
+ "DOMAIN-SUFFIX,luckincoffee.com,DIRECT",
+ "DOMAIN-SUFFIX,deepseek.com,DIRECT",
+ "DOMAIN-SUFFIX,tencentmusic.com,DIRECT",
+ "DOMAIN-SUFFIX,xiaojukeji.com,DIRECT",
+ "DOMAIN-SUFFIX,didapinche.com,DIRECT",
+ "DOMAIN-SUFFIX,hellobike.com,DIRECT",
+ "DOMAIN-SUFFIX,meitu.com,DIRECT",
+ "DOMAIN-SUFFIX,caiyunapp.com,DIRECT",
+ "DOMAIN-SUFFIX,alipan.com,DIRECT",
+ "DOMAIN-SUFFIX,ucweb.com,DIRECT",
+ "DOMAIN-SUFFIX,sogou.com,DIRECT",
+ "DOMAIN-SUFFIX,sohu.com,DIRECT",
+ "DOMAIN-SUFFIX,58.com,DIRECT",
+ "DOMAIN-SUFFIX,wuba.com,DIRECT",
+ "DOMAIN-SUFFIX,zhipin.com,DIRECT",
+ "DOMAIN-SUFFIX,ezvizlife.com,DIRECT",
+ "DOMAIN-SUFFIX,ys7.com,DIRECT",
+ "DOMAIN-SUFFIX,hisense.com,DIRECT",
+ "DOMAIN-SUFFIX,kingsoft.com,DIRECT",
+ "DOMAIN-SUFFIX,cctv.com,DIRECT",
+ "DOMAIN-SUFFIX,getui.com,DIRECT",
+ "DOMAIN-SUFFIX,139.com,DIRECT",
+ "DOMAIN-SUFFIX,jinritemai.com,DIRECT",
+ "DOMAIN-SUFFIX,ecombdapi.com,DIRECT",
+ "DOMAIN-SUFFIX,bytedance.net,DIRECT",
+ "DOMAIN-SUFFIX,byteimg.com,DIRECT",
+ "DOMAIN-SUFFIX,pstatp.com,DIRECT",
+ "DOMAIN-SUFFIX,amemv.com,DIRECT",
+ "DOMAIN-SUFFIX,iesdouyin.com,DIRECT",
+ "DOMAIN-SUFFIX,qiyi.com,DIRECT",
+ "DOMAIN-SUFFIX,mango.tv,DIRECT",
+ "DOMAIN-SUFFIX,hunantv.com,DIRECT",
+ "DOMAIN-SUFFIX,le.com,DIRECT",
+ "DOMAIN-SUFFIX,pptv.com,DIRECT",
+ "DOMAIN-SUFFIX,360.com,DIRECT",
+ "DOMAIN-SUFFIX,qihoo.com,DIRECT",
+ "DOMAIN-SUFFIX,honor.com,DIRECT",
+ "DOMAIN-SUFFIX,miui.com,DIRECT",
+ "DOMAIN-SUFFIX,mijia.com,DIRECT",
+ "DOMAIN-SUFFIX,huami.com,DIRECT",
+ "DOMAIN-SUFFIX,realme.com,DIRECT",
+ "DOMAIN-SUFFIX,oneplus.com,DIRECT",
+ "DOMAIN-SUFFIX,nubia.com,DIRECT",
+ "DOMAIN-SUFFIX,lenovo.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,asus.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,dell.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,hp.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,gree.com,DIRECT",
+ "DOMAIN-SUFFIX,midea.com,DIRECT",
+ "DOMAIN-SUFFIX,haier.com,DIRECT",
+ "DOMAIN-SUFFIX,suning.com,DIRECT",
+ "DOMAIN-SUFFIX,gome.com,DIRECT",
+ "DOMAIN-SUFFIX,vip.com,DIRECT",
+ "DOMAIN-SUFFIX,lianjia.com,DIRECT",
+ "DOMAIN-SUFFIX,beike.com,DIRECT",
+ "DOMAIN-SUFFIX,anjuke.com,DIRECT",
+ "DOMAIN-SUFFIX,fang.com,DIRECT",
+ "DOMAIN-SUFFIX,autohome.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,bitauto.com,DIRECT",
+ "DOMAIN-SUFFIX,dongchedi.com,DIRECT",
+ "DOMAIN-SUFFIX,che168.com,DIRECT",
+ "DOMAIN-SUFFIX,guazi.com,DIRECT",
+ "DOMAIN-SUFFIX,renrenche.com,DIRECT",
+ "DOMAIN-SUFFIX,weicheche.com,DIRECT",
+ "DOMAIN-SUFFIX,shunfeng.com,DIRECT",
+ "DOMAIN-SUFFIX,ems.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,deppon.com,DIRECT",
+ "DOMAIN-SUFFIX,best-inc.com,DIRECT",
+ "DOMAIN-SUFFIX,ttky.com,DIRECT",
+ "DOMAIN-SUFFIX,annto.com,DIRECT",
+ "DOMAIN-SUFFIX,jtexpress.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,yunda.com,DIRECT",
+ "DOMAIN-SUFFIX,sto.com,DIRECT",
+ "DOMAIN-SUFFIX,yto.com,DIRECT",
+ "DOMAIN-SUFFIX,sf.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,china-post.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,post.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,bankofbeijing.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,spdb.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,cmbc.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,hxb.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,cib.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,pab.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,pingan.com,DIRECT",
+ "DOMAIN-SUFFIX,cpic.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,picc.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,newchinalife.com,DIRECT",
+ "DOMAIN-SUFFIX,taikang.com,DIRECT",
+ "DOMAIN-SUFFIX,sunshine.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,aia.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,prudential.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,manulife.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,allianz.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,axa.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,zurich.com.cn,DIRECT",
+ "DOMAIN-SUFFIX,chinalife.com.cn,DIRECT",
  "DOMAIN,push.apple.com,DIRECT",
 ]
-KL_MITM_NEG = ["-*.qq.com","-*.weixin.qq.com","-*.wechat.com","-*.servicewechat.com","-*.qpic.cn","-*.gtimg.cn","-*.idqqimg.com","-*.qlogo.cn","-*.tenpay.com","-*.wechatpay.cn","-*.wxpay.com","-*.canny-elevator.com","-*.cannyelevator.com","-*.myqcloud.com"]
+# 上游自带的康力/微信/国内云后缀直连, 同样挪到广告拦截之后
+DOMESTIC_DEFER_RULES = {
+ "DOMAIN-SUFFIX,canny-elevator.com,DIRECT",
+ "DOMAIN-SUFFIX,canny-elevator.net,DIRECT",
+ "DOMAIN-SUFFIX,canny-elevator.cn,DIRECT",
+ "DOMAIN-SUFFIX,cannyelevator.com,DIRECT",
+ "DOMAIN-SUFFIX,cannyelevator.cn,DIRECT",
+ "DOMAIN-SUFFIX,servicewechat.com,DIRECT",
+ "DOMAIN-SUFFIX,weixin.qq.com,DIRECT",
+ "DOMAIN-SUFFIX,qq.com,DIRECT",
+ "DOMAIN-SUFFIX,wechat.com,DIRECT",
+ "DOMAIN-SUFFIX,qpic.cn,DIRECT",
+ "DOMAIN-SUFFIX,gtimg.cn,DIRECT",
+ "DOMAIN-SUFFIX,idqqimg.com,DIRECT",
+ "DOMAIN-SUFFIX,qlogo.cn,DIRECT",
+ "DOMAIN-SUFFIX,tenpay.com,DIRECT",
+ "DOMAIN-SUFFIX,wechatpay.cn,DIRECT",
+ "DOMAIN-SUFFIX,wxpay.com,DIRECT",
+ "DOMAIN-SUFFIX,myqcloud.com,DIRECT",
+ "DOMAIN-SUFFIX,tencentcloudapi.com,DIRECT",
+ "DOMAIN-SUFFIX,qcloud.com,DIRECT",
+ "DOMAIN-SUFFIX,aliyuncs.com,DIRECT",
+ "DOMAIN-SUFFIX,aliyun.com,DIRECT",
+ "DOMAIN-SUFFIX,alicdn.com,DIRECT",
+ "DOMAIN-SUFFIX,huaweicloud.com,DIRECT",
+ "DOMAIN-SUFFIX,baidubce.com,DIRECT",
+ "DOMAIN-SUFFIX,bcebos.com,DIRECT",
+ "DOMAIN-SUFFIX,ksyun.com,DIRECT",
+ "DOMAIN-SUFFIX,qiniucdn.com,DIRECT",
+ "DOMAIN-SUFFIX,cloudbase.net,DIRECT",
+ "DOMAIN-SUFFIX,tcb-api.tencentcloudapi.com,DIRECT",
+}
+KL_MITM_NEG = ["-*.alipay.com","-*.alipayobjects.com","-*.kfc.com.cn","-*.yumchina.com","-*.qq.com","-*.weixin.qq.com","-*.wechat.com","-*.servicewechat.com","-*.qpic.cn","-*.gtimg.cn","-*.idqqimg.com","-*.qlogo.cn","-*.tenpay.com","-*.wechatpay.cn","-*.wxpay.com","-*.canny-elevator.com","-*.cannyelevator.com","-*.myqcloud.com"]
 def kl_excluded(body):
     low=body.lower().replace("\\.",".")
     return any(k in low for k in KL_EXCLUDE_KEYS)
@@ -269,6 +490,9 @@ def keep_rule_line(body):
     low = body.lower().replace("\\.", ".")
     if kl_excluded(body) and ",reject" in low:
         return False
+    # 中国软件功能通道不拦: HTTPDNS/AMDC调度拦截会致支付宝/肯德基等网络异常
+    if ",reject" in low and any(k in low for k in ("httpdns","amdc","mobiledispatch")):
+        return False
     if ",reject" not in low:
         return True
     if any(k in low for k in RULE_YOUTUBE_KEYS):
@@ -316,17 +540,33 @@ def main():
     slim_stats = {}
     out = []
     kept_text = []          # 保留的改写/脚本原文, 供 MITM hostname 对照
-    hostname_slots = []     # (out 下标, entries, eol)
+    hostname_slots = []
+    seen_rules = set()     # (out 下标, entries, eol)
+    deferred_rules = []    # 先广告后直连: 国内后缀直连攒到 [Rule] 末尾再放
     section = ""
     for line in lines:
         body, eol = split_eol(line)
         m = re.match(r"^\[(.+)\]\s*$", body.strip())
         if m:
+            if section == "Rule" and deferred_rules:
+                # [Rule] 结束: 广告 REJECT 已全部在前, 现在放国内直连
+                out.append("# --- 先广告后国内直连(与方案一致) ---"
+                           + (eol or "\n"))
+                for r in deferred_rules:
+                    out.append(r + (eol or "\n"))
+                deferred_rules = []
             section = m.group(1)
             out.append(line)
             if section == "Rule":
+                # 苹果推送直连第一(与方案一致); 其余国内直连攒到末尾
+                push_rule = "DOMAIN,push.apple.com,DIRECT"
+                if push_rule not in seen_rules:
+                    seen_rules.add(push_rule)
+                    out.append(push_rule + (eol or "\n"))
                 for r in KL_DIRECT_RULES:
-                    out.append(r + (eol or "\n"))
+                    if r != push_rule and r not in seen_rules:
+                        seen_rules.add(r)
+                        deferred_rules.append(r)
             continue
         if body.startswith(NAME_PREFIX):
             counts["name"] += 1
@@ -346,13 +586,20 @@ def main():
                 and not body.strip().startswith("#"):
             st = slim_stats.setdefault("Rule", [0, 0])
             st[0] += 1
+            if body in DOMESTIC_DEFER_RULES:
+                if body not in seen_rules:
+                    seen_rules.add(body)
+                    deferred_rules.append(body)
+                continue
             if keep_rule_line(body):
                 st[1] += 1
                 for old_pol, new_pol in POLICY_RENAMES:
                     if body.endswith(old_pol):
                         body = body[:-len(old_pol)] + new_pol
                         break
-                out.append(body + eol)
+                if body not in seen_rules:
+                    seen_rules.add(body)
+                    out.append(body + eol)
             continue
         if section in SLIM_SECTIONS and body.strip() \
                 and not body.strip().startswith("#"):
@@ -372,6 +619,12 @@ def main():
             out.append(line)  # 占位, 下面按保留条目过滤后回填
             continue
         out.append(line)
+
+    if deferred_rules:  # 文件以 [Rule] 结尾时的兜底
+        out.append("# --- 先广告后国内直连(与方案一致) ---\n")
+        for r in deferred_rules:
+            out.append(r + "\n")
+        deferred_rules = []
 
     # MITM hostname: 只留与保留条目对应或命中 App 关键词的域名
     blob = "\n".join(kept_text)
