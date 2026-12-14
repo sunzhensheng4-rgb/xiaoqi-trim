@@ -34,7 +34,10 @@ SCRIPT_PREFIX = "YouTube响应体 = type=http-response"
 HOSTNAME_PREFIX = "hostname = %APPEND% "
 HOSTNAME_DROP = "youtubei.googleapis.com"
 NAME_PREFIX = "#!name="
-NEW_NAME_LINE = "#!name=Sun定制模块-同步修复"
+NEW_NAME_LINE = "#!name=Sun定制模块-去彩云行"
+# 彩云 Map Local 模拟文件下载不了, App 每行跳过并报错, 整行剔除
+# (只删这一行, 彩云其他去广告脚本/改写保留)
+DROP_SUBSTRINGS = ("mocks/caiyun.json",)
 REPLACE_LINES = {
     "DOMAIN-SUFFIX,icloud.com,DIRECT": "DOMAIN-SUFFIX,icloud.com,🍎 苹果服务-苹果·iCloud",
     "DOMAIN,raw.githubusercontent.com,DIRECT": "DOMAIN,raw.githubusercontent.com,🇯🇵 日本-X·YT·GitHub·Gmail·Spotify",
@@ -289,6 +292,8 @@ def split_eol(line):
 
 
 def keep_slim_line(body):
+    if any(s in body.lower() for s in DROP_SUBSTRINGS):
+        return False
     name = body.split("=", 1)[0].strip().lower()
     if name.startswith(DENY_NAME_PREFIXES):
         return False
