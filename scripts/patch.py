@@ -34,23 +34,23 @@ SCRIPT_PREFIX = "YouTube响应体 = type=http-response"
 HOSTNAME_PREFIX = "hostname = %APPEND% "
 HOSTNAME_DROP = "youtubei.googleapis.com"
 NAME_PREFIX = "#!name="
-NEW_NAME_LINE = "#!name=Sun定制模块-组名修复"
+NEW_NAME_LINE = "#!name=Sun定制模块-同步修复"
 REPLACE_LINES = {
     "DOMAIN-SUFFIX,icloud.com,DIRECT": "DOMAIN-SUFFIX,icloud.com,🍎 苹果服务-苹果·iCloud",
-    "DOMAIN,raw.githubusercontent.com,DIRECT": "DOMAIN,raw.githubusercontent.com,🇯🇵 日本-X·YouTube·GitHub·Gmail·Spotify",
-    "DOMAIN,github.com,DIRECT": "DOMAIN,github.com,🇯🇵 日本-X·YouTube·GitHub·Gmail·Spotify",
-    "DOMAIN,githubusercontent.com,DIRECT": "DOMAIN,githubusercontent.com,🇯🇵 日本-X·YouTube·GitHub·Gmail·Spotify",
-    "DOMAIN-SUFFIX,github.com,DIRECT": "DOMAIN-SUFFIX,github.com,🇯🇵 日本-X·YouTube·GitHub·Gmail·Spotify",
-    "DOMAIN-SUFFIX,githubusercontent.com,DIRECT": "DOMAIN-SUFFIX,githubusercontent.com,🇯🇵 日本-X·YouTube·GitHub·Gmail·Spotify",
+    "DOMAIN,raw.githubusercontent.com,DIRECT": "DOMAIN,raw.githubusercontent.com,🇯🇵 日本-X·YT·GitHub·Gmail·Spotify",
+    "DOMAIN,github.com,DIRECT": "DOMAIN,github.com,🇯🇵 日本-X·YT·GitHub·Gmail·Spotify",
+    "DOMAIN,githubusercontent.com,DIRECT": "DOMAIN,githubusercontent.com,🇯🇵 日本-X·YT·GitHub·Gmail·Spotify",
+    "DOMAIN-SUFFIX,github.com,DIRECT": "DOMAIN-SUFFIX,github.com,🇯🇵 日本-X·YT·GitHub·Gmail·Spotify",
+    "DOMAIN-SUFFIX,githubusercontent.com,DIRECT": "DOMAIN-SUFFIX,githubusercontent.com,🇯🇵 日本-X·YT·GitHub·Gmail·Spotify",
     "DOMAIN-SUFFIX,graph.facebook.com,REJECT": "DOMAIN-SUFFIX,graph.facebook.com,🌐 Muse港日美-Muse",
 }
 
 # 策略名对齐现行方案组名(旧组名/通用名会被 App 乱映射到直连组)
 POLICY_RENAMES = [
-    (",♻️ 自动选择", ",🇯🇵 日本-X·YouTube·GitHub·Gmail·Spotify"),
+    (",♻️ 自动选择", ",🇯🇵 日本-X·YT·GitHub·Gmail·Spotify"),
     (",🌐 Meta专用", ",🌐 Muse港日美-Muse"),
     (",🌐 Muse香港", ",🌐 Muse港日美-Muse"),
-    (",🇯🇵 日本", ",🇯🇵 日本-X·YouTube·GitHub·Gmail·Spotify"),
+    (",🇯🇵 日本", ",🇯🇵 日本-X·YT·GitHub·Gmail·Spotify"),
     (",🍎 苹果服务", ",🍎 苹果服务-苹果·iCloud"),
     (",PROXY", ",🚀 节点选择-手动备用"),
 ]
