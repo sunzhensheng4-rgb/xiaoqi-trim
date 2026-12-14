@@ -1,4 +1,4 @@
-#!name=Sun定制模块-微信全放行
+#!name=Sun定制模块-同步修复
 #!desc=全链路去广告 | QUIC+HTTPDNS防绕过 | 原生Body/Header/MapLocal | 防误杀白名单 | 版本 v1.21
 
 [Rule]
@@ -13,8 +13,8 @@ DOMAIN-SUFFIX,wxpay.com,DIRECT
 DOMAIN,push.apple.com,DIRECT
 # --- 阻止 HTTP/3 (QUIC) 绕过 MITM 拦截 (置顶优先降级为 TCP) ---
 # --- 白名单(放行, 优先级最高) ---
-URL-REGEX,^https?:\/\/emby\.bbqwq\.com(?::\d+)?\/(?:[Ee]mby\/)?(?:[Uu]sers\/[0-9a-fA-F]+\/)?(?:[Vv]ideos|[Aa]udio|[Ii]tems|[Pp]layed[Ii]tems|[Ff]avorite[Ii]tems|[Ss]hows)\/(?:64(?:2[1-9]|3\d|4[0-79]|5\d|6[0-24-7])|7(?:0(?:[23]\d|4[0-6])|1(?:7[5-9]|[89]\d)|2\d\d|3(?:[0-4]\d|5[0-5])|4(?:0[2-9]|[12]\d|3[01])|5(?:8[3-9]|9\d)|6(?:[0-4]\d|5[01]))|8(?:1(?:5[7-9]|[6-9]\d)|2(?:[0-5]\d|6[0-2])))(?:[/?#]|$),PROXY
-URL-REGEX,^https?:\/\/emby\.bbqwq\.com(?::\d+)?\/[^?#]*\?(?:[^#]*&)?(?:(?:[Pp]arent[Ii]d|[Aa]ncestor[Ii]ds|[Ii]tem[Ii]d)=|[Ii]ds=(?:[^&#]*(?:%2[Cc]|\x2c))?|[Mm]edia[Ss]ource[Ii]d=mediasource_)(?:64(?:2[1-9]|3\d|4[0-79]|5\d|6[0-24-7])|7(?:0(?:[23]\d|4[0-6])|1(?:7[5-9]|[89]\d)|2\d\d|3(?:[0-4]\d|5[0-5])|4(?:0[2-9]|[12]\d|3[01])|5(?:8[3-9]|9\d)|6(?:[0-4]\d|5[01]))|8(?:1(?:5[7-9]|[6-9]\d)|2(?:[0-5]\d|6[0-2])))(?:[%&#\x2c]|$),PROXY
+URL-REGEX,^https?:\/\/emby\.bbqwq\.com(?::\d+)?\/(?:[Ee]mby\/)?(?:[Uu]sers\/[0-9a-fA-F]+\/)?(?:[Vv]ideos|[Aa]udio|[Ii]tems|[Pp]layed[Ii]tems|[Ff]avorite[Ii]tems|[Ss]hows)\/(?:64(?:2[1-9]|3\d|4[0-79]|5\d|6[0-24-7])|7(?:0(?:[23]\d|4[0-6])|1(?:7[5-9]|[89]\d)|2\d\d|3(?:[0-4]\d|5[0-5])|4(?:0[2-9]|[12]\d|3[01])|5(?:8[3-9]|9\d)|6(?:[0-4]\d|5[01]))|8(?:1(?:5[7-9]|[6-9]\d)|2(?:[0-5]\d|6[0-2])))(?:[/?#]|$),🚀 节点选择-手动备用
+URL-REGEX,^https?:\/\/emby\.bbqwq\.com(?::\d+)?\/[^?#]*\?(?:[^#]*&)?(?:(?:[Pp]arent[Ii]d|[Aa]ncestor[Ii]ds|[Ii]tem[Ii]d)=|[Ii]ds=(?:[^&#]*(?:%2[Cc]|\x2c))?|[Mm]edia[Ss]ource[Ii]d=mediasource_)(?:64(?:2[1-9]|3\d|4[0-79]|5\d|6[0-24-7])|7(?:0(?:[23]\d|4[0-6])|1(?:7[5-9]|[89]\d)|2\d\d|3(?:[0-4]\d|5[0-5])|4(?:0[2-9]|[12]\d|3[01])|5(?:8[3-9]|9\d)|6(?:[0-4]\d|5[01]))|8(?:1(?:5[7-9]|[6-9]\d)|2(?:[0-5]\d|6[0-2])))(?:[%&#\x2c]|$),🚀 节点选择-手动备用
 DOMAIN,emby.bbqwq.com,DIRECT
 DOMAIN-SUFFIX,jinritemai.com,DIRECT
 DOMAIN-SUFFIX,ecombdapi.com,DIRECT
@@ -206,9 +206,9 @@ DOMAIN,jsdelivr.net,DIRECT
 DOMAIN,cdn.jsdelivr.net,DIRECT
 DOMAIN,fastly.jsdelivr.net,DIRECT
 DOMAIN,gcore.jsdelivr.net,DIRECT
-DOMAIN,raw.githubusercontent.com,🇯🇵 日本
-DOMAIN,github.com,🇯🇵 日本
-DOMAIN,githubusercontent.com,🇯🇵 日本
+DOMAIN,raw.githubusercontent.com,🇯🇵 日本-X·YT·GitHub·Gmail·Spotify
+DOMAIN,github.com,🇯🇵 日本-X·YT·GitHub·Gmail·Spotify
+DOMAIN,githubusercontent.com,🇯🇵 日本-X·YT·GitHub·Gmail·Spotify
 DOMAIN,gitlab.com,DIRECT
 DOMAIN,stackoverflow.com,DIRECT
 DOMAIN,mail.qq.com,DIRECT
@@ -354,7 +354,7 @@ DOMAIN,static.360buyimg.com,DIRECT
 DOMAIN,ccc-x.jd.com,DIRECT
 DOMAIN,dgw.c10r.facebook.com,DIRECT
 DOMAIN-SUFFIX,duolingo.com,DIRECT
-DOMAIN-SUFFIX,icloud.com,🍎 苹果服务
+DOMAIN-SUFFIX,icloud.com,🍎 苹果服务-苹果·iCloud
 DOMAIN-SUFFIX,gcloudcs.com,DIRECT
 DOMAIN-SUFFIX,gcloud.qq.com,DIRECT
 DOMAIN-SUFFIX,gsdk.qq.com,DIRECT
@@ -367,8 +367,8 @@ DOMAIN-SUFFIX,voice.gcloudcs.com,DIRECT
 DOMAIN-SUFFIX,openspeech.cn,DIRECT
 DOMAIN-SUFFIX,7moor.com,DIRECT
 DOMAIN-SUFFIX,tpns.tencent.com,DIRECT
-DOMAIN-SUFFIX,github.com,🇯🇵 日本
-DOMAIN-SUFFIX,githubusercontent.com,🇯🇵 日本
+DOMAIN-SUFFIX,github.com,🇯🇵 日本-X·YT·GitHub·Gmail·Spotify
+DOMAIN-SUFFIX,githubusercontent.com,🇯🇵 日本-X·YT·GitHub·Gmail·Spotify
 DOMAIN-SUFFIX,shouji.sougou.com,DIRECT
 DOMAIN-SUFFIX,queniucf.com,DIRECT
 DOMAIN-SUFFIX,wscdns.com,DIRECT
@@ -7264,7 +7264,7 @@ DOMAIN-SUFFIX,game.weibo.com,REJECT
 DOMAIN-SUFFIX,gen.alicdn.com,REJECT
 DOMAIN-SUFFIX,gentags.net,REJECT
 DOMAIN-SUFFIX,gma.alicdn.com,REJECT
-DOMAIN-SUFFIX,graph.facebook.com,🌐 Muse香港
+DOMAIN-SUFFIX,graph.facebook.com,🌐 Muse港日美-Muse
 DOMAIN-SUFFIX,gw5.push.mcp.weibo.cn,REJECT
 DOMAIN-SUFFIX,gw6.push.mcp.weibo.cn,REJECT
 DOMAIN-SUFFIX,hiaiabc.com,REJECT
