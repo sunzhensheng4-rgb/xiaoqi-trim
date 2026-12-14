@@ -1,4 +1,4 @@
-#!name=Sun定制模块-同步修复
+#!name=Sun定制模块-去彩云行
 #!desc=全链路去广告 | QUIC+HTTPDNS防绕过 | 原生Body/Header/MapLocal | 防误杀白名单 | 版本 v1.21
 
 [Rule]
@@ -7879,7 +7879,6 @@ http-response-jq (?i)^https:\/\/app\.zhuanzhuan\.com\/zz\/transfer\/getmymoretoo
 ^https?:\/\/cn-acs\.m\.cainiao\.com\/gw\/mtop\.com\.cainiao\.cncreditmarket\.hit\.getactivityhit\.cn data-type=text data="{}" header="Content-Type:application/json"
 ^https?:\/\/cn-acs\.m\.cainiao\.com\/gw\/mtop\.com\.cainiao\.longquan\.place\.getpageresourcecontent\.cn data-type=text data="{}" header="Content-Type:application/json"
 ^https?:\/\/api\.caiyunapp\.com\/v1\/activity data-type=text data="{}" header="Content-Type:application/json"
-^https?:\/\/wrapper\.cyapi\.cn\/v1\/activity\? data-type=file data="https://raw.githubusercontent.com/Keywos/rule/main/mocks/caiyun.json" header="Content-Type:application/json"
 ^https?:\/\/acs\.m\.taobao\.com\/gw\/mtop\.damai\.wireless\.home\.welcome data-type=text data=" "
 ^https?:\/\/sdk\.alibaba\.com\.ailbaba\.me\/xgapp\.php\/v\d\/version data-type=text data=" "
 ^https?:\/\/sdk\.alibaba\.com\.ailbaba\.me\/xgapp\.php\/v\d\/advert\?position=[^2]+ data-type=text data=" "
