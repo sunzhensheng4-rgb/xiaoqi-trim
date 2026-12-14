@@ -34,16 +34,26 @@ SCRIPT_PREFIX = "YouTube响应体 = type=http-response"
 HOSTNAME_PREFIX = "hostname = %APPEND% "
 HOSTNAME_DROP = "youtubei.googleapis.com"
 NAME_PREFIX = "#!name="
-NEW_NAME_LINE = "#!name=Sun定制模块-微信全放行"
+NEW_NAME_LINE = "#!name=Sun定制模块-组名修复"
 REPLACE_LINES = {
-    "DOMAIN-SUFFIX,icloud.com,DIRECT": "DOMAIN-SUFFIX,icloud.com,🍎 苹果服务",
-    "DOMAIN,raw.githubusercontent.com,DIRECT": "DOMAIN,raw.githubusercontent.com,🇯🇵 日本",
-    "DOMAIN,github.com,DIRECT": "DOMAIN,github.com,🇯🇵 日本",
-    "DOMAIN,githubusercontent.com,DIRECT": "DOMAIN,githubusercontent.com,🇯🇵 日本",
-    "DOMAIN-SUFFIX,github.com,DIRECT": "DOMAIN-SUFFIX,github.com,🇯🇵 日本",
-    "DOMAIN-SUFFIX,githubusercontent.com,DIRECT": "DOMAIN-SUFFIX,githubusercontent.com,🇯🇵 日本",
-    "DOMAIN-SUFFIX,graph.facebook.com,REJECT": "DOMAIN-SUFFIX,graph.facebook.com,🌐 Muse香港",
+    "DOMAIN-SUFFIX,icloud.com,DIRECT": "DOMAIN-SUFFIX,icloud.com,🍎 苹果服务-苹果·iCloud",
+    "DOMAIN,raw.githubusercontent.com,DIRECT": "DOMAIN,raw.githubusercontent.com,🇯🇵 日本-X·YouTube·GitHub·Gmail·Spotify",
+    "DOMAIN,github.com,DIRECT": "DOMAIN,github.com,🇯🇵 日本-X·YouTube·GitHub·Gmail·Spotify",
+    "DOMAIN,githubusercontent.com,DIRECT": "DOMAIN,githubusercontent.com,🇯🇵 日本-X·YouTube·GitHub·Gmail·Spotify",
+    "DOMAIN-SUFFIX,github.com,DIRECT": "DOMAIN-SUFFIX,github.com,🇯🇵 日本-X·YouTube·GitHub·Gmail·Spotify",
+    "DOMAIN-SUFFIX,githubusercontent.com,DIRECT": "DOMAIN-SUFFIX,githubusercontent.com,🇯🇵 日本-X·YouTube·GitHub·Gmail·Spotify",
+    "DOMAIN-SUFFIX,graph.facebook.com,REJECT": "DOMAIN-SUFFIX,graph.facebook.com,🌐 Muse港日美-Muse",
 }
+
+# 策略名对齐现行方案组名(旧组名/通用名会被 App 乱映射到直连组)
+POLICY_RENAMES = [
+    (",♻️ 自动选择", ",🇯🇵 日本-X·YouTube·GitHub·Gmail·Spotify"),
+    (",🌐 Meta专用", ",🌐 Muse港日美-Muse"),
+    (",🌐 Muse香港", ",🌐 Muse港日美-Muse"),
+    (",🇯🇵 日本", ",🇯🇵 日本-X·YouTube·GitHub·Gmail·Spotify"),
+    (",🍎 苹果服务", ",🍎 苹果服务-苹果·iCloud"),
+    (",PROXY", ",🚀 节点选择-手动备用"),
+]
 
 # Sun 装了的 App 的域名/名称关键词(小写子串匹配, 匹配范围不含 script-path,
 # 避免脚本托管在 github 上导致全部误留)
@@ -333,7 +343,11 @@ def main():
             st[0] += 1
             if keep_rule_line(body):
                 st[1] += 1
-                out.append(line)
+                for old_pol, new_pol in POLICY_RENAMES:
+                    if body.endswith(old_pol):
+                        body = body[:-len(old_pol)] + new_pol
+                        break
+                out.append(body + eol)
             continue
         if section in SLIM_SECTIONS and body.strip() \
                 and not body.strip().startswith("#"):
