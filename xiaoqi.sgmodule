@@ -8392,6 +8392,13 @@ DOMAIN,developer.apple.com,🍎 苹果
 DOMAIN,push-apple.com.akadns.net,🍎 苹果
 DOMAIN,ls.apple.com,🍎 苹果
 DOMAIN,gs-loc.apple.com,🍎 苹果
+DOMAIN,cdnjs.cloudflare.com,🇯🇵 日本日常
+DOMAIN,raw.githubusercontent.com,🇯🇵 日本日常
+DOMAIN,github.com,🇯🇵 日本日常
+DOMAIN,githubusercontent.com,🇯🇵 日本日常
+DOMAIN,dropbox.com,🇯🇵 日本日常
+DOMAIN,dns.google,🇯🇵 日本日常
+DOMAIN,cloudflare-dns.com,🇯🇵 日本日常
 DOMAIN,amp-api-edge-lb-cn.itunes-apple.com.akadns.net,🍎 苹果
 DOMAIN,amp-api-edge.apps.apple.com,🍎 苹果
 DOMAIN,amp-api-search-edge.apps.apple.com,🍎 苹果
@@ -8404,7 +8411,10 @@ DOMAIN,mesu.apple.com,🍎 苹果
 DOMAIN,ocsp.apple.com,🍎 苹果
 DOMAIN,ocsp2.apple.com,🍎 苹果
 DOMAIN,se-edge.itunes.apple.com,🍎 苹果
+DOMAIN,dgw.c10r.facebook.com,🌐 Muse
 DOMAIN-SUFFIX,icloud.com,🍎 苹果
+DOMAIN-SUFFIX,github.com,🇯🇵 日本日常
+DOMAIN-SUFFIX,githubusercontent.com,🇯🇵 日本日常
 IP-CIDR,101.36.166.16/30,REJECT,no-resolve
 IP-CIDR,8.134.241.67/32,REJECT,no-resolve
 IP-CIDR,39.156.140.30/32,REJECT,no-resolve
@@ -8719,15 +8729,11 @@ DOMAIN,nbfriend-mtop.cainiao.com,DIRECT
 DOMAIN,gguser-mtop.cainiao.com,DIRECT
 DOMAIN,unionpay.com,DIRECT
 DOMAIN,95516.com,DIRECT
-DOMAIN,cdnjs.cloudflare.com,DIRECT
 DOMAIN,unpkg.com,DIRECT
 DOMAIN,jsdelivr.net,DIRECT
 DOMAIN,cdn.jsdelivr.net,DIRECT
 DOMAIN,fastly.jsdelivr.net,DIRECT
 DOMAIN,gcore.jsdelivr.net,DIRECT
-DOMAIN,raw.githubusercontent.com,DIRECT
-DOMAIN,github.com,DIRECT
-DOMAIN,githubusercontent.com,DIRECT
 DOMAIN,gitlab.com,DIRECT
 DOMAIN,stackoverflow.com,DIRECT
 DOMAIN,mail.qq.com,DIRECT
@@ -8735,7 +8741,6 @@ DOMAIN,mail.163.com,DIRECT
 DOMAIN,mail.126.com,DIRECT
 DOMAIN,outlook.live.com,DIRECT
 DOMAIN,gmail.com,DIRECT
-DOMAIN,dropbox.com,DIRECT
 DOMAIN,onedrive.live.com,DIRECT
 DOMAIN,m.iqiyipic.com,DIRECT
 DOMAIN,referee.xiaohongshu.com,DIRECT
@@ -8748,8 +8753,6 @@ DOMAIN,zhihu.com,DIRECT
 DOMAIN,bilibili.com,DIRECT
 DOMAIN,douyin.com,DIRECT
 DOMAIN,toutiao.com,DIRECT
-DOMAIN,dns.google,DIRECT
-DOMAIN,cloudflare-dns.com,DIRECT
 DOMAIN,api-unionid.meituan.com,DIRECT
 DOMAIN,httpdns.meituan.com,DIRECT
 DOMAIN,file.neixin.cn,DIRECT
@@ -8856,7 +8859,6 @@ DOMAIN,license.vod2.myqcloud.com,DIRECT
 DOMAIN,onepass.geetest.com,DIRECT
 DOMAIN,httpdns.yunxinfw.com,DIRECT
 DOMAIN,static.360buyimg.com,DIRECT
-DOMAIN,dgw.c10r.facebook.com,DIRECT
 DOMAIN-SUFFIX,duolingo.com,DIRECT
 DOMAIN-SUFFIX,gcloudcs.com,DIRECT
 DOMAIN-SUFFIX,gcloud.qq.com,DIRECT
@@ -8870,8 +8872,6 @@ DOMAIN-SUFFIX,voice.gcloudcs.com,DIRECT
 DOMAIN-SUFFIX,openspeech.cn,DIRECT
 DOMAIN-SUFFIX,7moor.com,DIRECT
 DOMAIN-SUFFIX,tpns.tencent.com,DIRECT
-DOMAIN-SUFFIX,github.com,DIRECT
-DOMAIN-SUFFIX,githubusercontent.com,DIRECT
 DOMAIN-SUFFIX,shouji.sougou.com,DIRECT
 DOMAIN-SUFFIX,queniucf.com,DIRECT
 DOMAIN-SUFFIX,wscdns.com,DIRECT
@@ -11473,7 +11473,6 @@ http-response ^https?:\/\/outfliggys\.m\.taobao\.com\/app\/trip\/rx-travel-detai
 http-response ^https?:\/\/api\.zhihu\.com\/search\/recommend_query\/v2\? "recommend_queries":\{.+\} "recommend_queries":{}
 http-response-jq ^https?:\/\/oneapp-api\.faw-vw\.com\/content\/booth\/getBoothList\/v\d\?.*showPositionCode=VWAPP_(?>ICE|MEB)_(?>OPEN_SCREEN_ADS|CAR_ZHIHU_COLLEGE) '. = { returnStatus: "SUCCEED", hasMore: false, data: [] }'
 http-response ^https?:\/\/xxyx-client-api\.xiaoxiaoyouxuan\.com\/place_ad resource_slug random_body
-http-response-jq ^https?:\/\/wrapper\.cyapi\.cn\/v\d\/activity\?.*type_id=A03 '.activities[]? |= (if .feature != null then .feature = false else . end)'
 http-response-jq ^https?:\/\/api\.charmdeer\.com\/services\/render\/app\/lux\/util\/entries '.results[] |= map(select(.extendedProp.skippable != true))'
 http-response ^https?:\/\/manga\.bilibili\.com\/twirp\/comic\.v\d\.Comic\/Recommend data data0
 http-response ^https?:\/\/manga\.bilibili\.com\/twirp\/comic\.v\d\.Comic\/GetBubbles bubbles bubbles0
@@ -11927,7 +11926,6 @@ http-response-jq (?i)^https:\/\/app\.zhuanzhuan\.com\/zz\/transfer\/getmymoretoo
 ^https?:\/\/cn-acs\.m\.cainiao\.com\/gw\/mtop\.com\.cainiao\.cncreditmarket\.hit\.getactivityhit\.cn data-type=text data="{}" header="Content-Type:application/json"
 ^https?:\/\/cn-acs\.m\.cainiao\.com\/gw\/mtop\.com\.cainiao\.longquan\.place\.getpageresourcecontent\.cn data-type=text data="{}" header="Content-Type:application/json"
 ^https?:\/\/api\.caiyunapp\.com\/v1\/activity data-type=text data="{}" header="Content-Type:application/json"
-^https?:\/\/wrapper\.cyapi\.cn\/v1\/activity\? data-type=file data="https://raw.githubusercontent.com/Keywos/rule/main/mocks/caiyun.json" header="Content-Type:application/json"
 ^https?:\/\/ptmpcap\.caocaokeji\.cn\/advert-bss\/ data-type=tiny-gif
 ^https?:\/\/fintechappdr\.cgws\.com\/api\/business-operation\/app\/a\/flash\/window\/get\?type=2 data-type=text data="{}" header="Content-Type:application/json"
 ^https?:\/\/182\.92\.244\.70\/d\/json data-type=text data="{}" header="Content-Type:application/json"
@@ -14378,13 +14376,6 @@ https://.+\.gamersky.com/v1/statisticAd data-type=text data="{}" header="Content
 
 [Script]
 # --- 核心去广告脚本 ---
-wyres = type=http-response, pattern=https?:\/\/(ipv4|interface\d?)\.music\.163\.com\/e?api\/user\/follow\/users\/mixed\/get, script-path=https://raw.githubusercontent.com/Keywos/rule/main/script/wy/js/wyres.js, requires-body=1,binary-body-mode=1, max-size=-1, timeout=60
-wyres_2 = type=http-response, pattern=https?:\/\/(ipv4|interface\d?)\.music\.163\.com\/e?api\/song\/play\/more\/list\/v\d, script-path=https://raw.githubusercontent.com/Keywos/rule/main/script/wy/js/wyres.js, requires-body=1,binary-body-mode=1, max-size=-1, timeout=60
-wyres_3 = type=http-response, pattern=https?:\/\/(ipv4|interface\d?)\.music\.163\.com\/e?api\/link\/position\/show\/resource, script-path=https://raw.githubusercontent.com/Keywos/rule/main/script/wy/js/wyres.js, requires-body=1,binary-body-mode=1, max-size=-1, timeout=60
-wyres_4 = type=http-response, pattern=https?:\/\/(ipv4|interface\d?)\.music\.163\.com\/e?api\/link\/page\/discovery\/resource\/show, script-path=https://raw.githubusercontent.com/Keywos/rule/main/script/wy/js/wyres.js, requires-body=1,binary-body-mode=1, max-size=-1, timeout=60
-wyres_5 = type=http-response, pattern=https?:\/\/(ipv4|interface\d?)\.music\.163\.com\/e?api\/link\/home\/framework\/tab, script-path=https://raw.githubusercontent.com/Keywos/rule/main/script/wy/js/wyres.js, requires-body=1,binary-body-mode=1, max-size=-1, timeout=60
-wyres_6 = type=http-response, pattern=https?:\/\/(ipv4|interface\d?)\.music\.163\.com\/e?api\/(homepage\/block\/page|link\/page\/rcmd\/(resource\/show|block\/resource\/multi\/refresh)), script-path=https://raw.githubusercontent.com/Keywos/rule/main/script/wy/js/wyres.js, requires-body=1,binary-body-mode=1, max-size=-1, timeout=60
-wyres_7 = type=http-response, pattern=https?:\/\/(ipv4|interface\d?)\.music\.163\.com\/e?api\/(batch|v\d\/resource\/comment\/floor\/get), script-path=https://raw.githubusercontent.com/Keywos/rule/main/script/wy/js/wyres.js, requires-body=1,binary-body-mode=1, max-size=-1, timeout=60
 xmApp = type=http-response, pattern=https://mgesq.api.mgtv.com/dsl/index.+, script-path=https://raw.githubusercontent.com/Sliverkiss/QuantumultX/main/AdBlock/xmApp/xmApp.js, requires-body=1, max-size=-1, timeout=60
 shunfeng_json = type=http-response, pattern=https://ccsp-egmas.sf-express.com/cx-app-base/base/app/ad/queryInfoFlow, script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/shunfeng_json.js, requires-body=1, max-size=-1, timeout=60
 rrtv_json = type=http-response, pattern=https://api.rr.tv/watch/v4, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/rrtv_json.js, requires-body=1, max-size=-1, timeout=60
@@ -14402,7 +14393,6 @@ usmile = type=http-response, pattern=^https?:\/\/www\.myusmile\.online\/user\/pl
 flyert = type=http-response, pattern=^https?:\/\/www\.flyert\.com(\.cn)?\/.*plugin, script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/flyert.js, requires-body=1, max-size=-1, timeout=60
 ltsst-ad = type=http-response, pattern=^https?:\/\/www\.1314zhilv\.com\/ltsstnew\/(common\/getJGQIconNew|city\/getAllBannelByCity), script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/lvtusuishenting/ltsst-ad.js, requires-body=1, max-size=-1, timeout=60
 123pan = type=http-response, pattern=^https?:\/\/www\.123pan\.com\/s\/[0-9a-zA-Z=_/-]+\.html, script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/123pan.js, requires-body=1, max-size=-1, timeout=60
-caiyun_json = type=http-response, pattern=^https?:\/\/wrapper\.cyapi\.cn\/v\d\/activity, script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/caiyun_json.js, requires-body=1, max-size=-1, timeout=60
 weibo_json = type=http-response, pattern=^https?:\/\/weibointl\.api\.weibo\.cn\/portal\.php\?(?:[^#?&]+&)*a=user_center, script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/weibo_json.js, requires-body=1, max-size=-1, timeout=60
 weibo_json_2 = type=http-response, pattern=^https?:\/\/weibointl\.api\.weibo\.cn\/portal\.php\?(?:[^#?&]+&)*a=search_topic, script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/weibo_json.js, requires-body=1, max-size=-1, timeout=60
 weibo_json_3 = type=http-response, pattern=^https?:\/\/weibointl\.api\.weibo\.cn\/portal\.php\?(?:[^#?&]+&)*a=open_app, script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/refs/heads/master/weibo_json.js, requires-body=1, max-size=-1, timeout=60
