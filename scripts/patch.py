@@ -24,6 +24,10 @@ Transformations, each derived from spec:
  6. MITM hostname list: Kangli domains excluded, stripped apps removed.
  7. Duplicate rules dropped; same-matcher conflicting policies resolved
     in favour of REJECT for ads, DIRECT for the protected domestic list.
+ 8. YouTube content stripped entirely (rules, scripts, MITM hostnames):
+    the sync workflow's Validate result step rejects any remaining
+    youtube/googlevideo/ytimg/youtu.be text, and YouTube ad-blocking
+    is handled by its own dedicated module, never this one.
 """
 import pathlib, re, sys, urllib.request
 
@@ -32,10 +36,11 @@ OUT = pathlib.Path("xiaoqi.sgmodule")
 PROTECTED = ("weixin", "wechat", "servicewechat", "alipay", "kfc",
              "yumchina", "amdc", "mobiledispatch", "canny-elevator")
 STRIP = ("jd.com", "wrapper.cyapi.cn", "icbc", "ccb.com", "abchina",
-         "bankcomm", "cmbchina", "psbc")
+         "bankcomm", "cmbchina", "psbc",
+         "youtube", "googlevideo", "ytimg", "youtu.be")
 GROUP_MAP = {  # any legacy/foreign group reference -> short name
     "Emby": "🚀 手动备用", "GitHub": "🇯🇵 日本日常",
-    "graph.facebook.com": "🌐 Muse", "icloud.com": "🍎 苹果",
+    "PROXY": "🚀 手动备用",
 }
 
 def transform(text: str) -> str:
@@ -74,6 +79,10 @@ def transform(text: str) -> str:
                 and "push.apple.com" not in low:
             parts[-1] = policy = "🍎 苹果"
             ln = ",".join(parts)
+        if "graph.facebook.com" in low and policy in ("REJECT", "DIRECT"):
+            # Meta API must reach the Muse group, never module-rejected
+            parts[-1] = policy = "🌐 Muse"
+            ln = ",".join(parts)
         if ln in seen:
             continue
         seen.add(ln)
@@ -96,6 +105,9 @@ def transform(text: str) -> str:
         elif not any(k in ln.lower() for k in STRIP):
             cleaned.append(ln)
     tail = cleaned
+    head = [ln for ln in head
+            if not any(k in ln.lower() for k in
+                       ("youtube", "googlevideo", "ytimg", "youtu.be"))]
     out = head + ["[Rule]"] + ordered + tail
     text = "\n".join(out)
     # MITM: ensure Kangli excluded from decryption
@@ -105,7 +117,9 @@ def transform(text: str) -> str:
     return text + "\n"
 
 if __name__ == "__main__":
+    # workflow calls: python3 scripts/patch.py upstream.sgmodule xiaoqi.sgmodule
     src = pathlib.Path(sys.argv[1]).read_text() if len(sys.argv) > 1 else \
         urllib.request.urlopen(UPSTREAM, timeout=30).read().decode()
-    OUT.write_text(transform(src))
-    print(f"wrote {OUT} {len(OUT.read_text().splitlines())} lines")
+    out = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else OUT
+    out.write_text(transform(src))
+    print(f"wrote {out} {len(out.read_text().splitlines())} lines")
