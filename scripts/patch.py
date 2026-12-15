@@ -38,7 +38,18 @@ Transformations, each derived from spec:
     The station master-config script is stripped: it deleted
     serviceList entries leaving null holes in the main interface
     response; station now passes through untouched.
-10. Dead remote resources stripped: every script-path and MapLocal
+10. MITM hostname narrowing (A step): drop only entries no
+    Header/URL/Body/MapLocal/Script pattern references (conservative
+    pattern-host coverage audit; see _narrow_mitm). The earlier
+    1598->298 estimate did not reproduce and would have broken
+    path-based URL/MapLocal ad blocking; real unreferenced count
+    is ~65. Based on repair v6 (Ezviz mock already live), not v3.
+11. Installed-app trim (final): Script/Body/URL/MapLocal/Header entries
+    for apps the user does not have are dropped (inventory confirmed
+    unchanged 2026-12-16); Rule section untouched. MITM narrowing
+    then shrinks hostname to kept patterns only. This, not hostname
+    count alone, cuts script/body concurrency memory.
+12. Dead remote resources stripped: every script-path and MapLocal
     remote-file URL in the generated module was HEAD-checked
     (2026-12-15, 185 unique URLs); the two 404s below caused the
     app's 8 skipped lines (7 NetEase wyres script lines + 1 Caiyun
@@ -84,6 +95,247 @@ GROUP_MAP = {  # any legacy/foreign group reference -> short name
     "Emby": "🚀 手动备用", "GitHub": "🇯🇵 日本日常",
     "PROXY": "🚀 手动备用",
 }
+
+# --- MITM hostname narrowing (A step, 2026-12-16) ---
+# Audit correction: the earlier "only 298 of 1598 hostnames are referenced"
+# figure does not reproduce against the live module. URL Rewrite (2397)
+# and Map Local (2600) patterns match on URL path, which for https is
+# only visible after MITM decryption, so their hosts ARE required.
+# Conservative pattern-host coverage audit (literal domains extracted
+# from every Header/URL/Body/MapLocal/Script pattern host part, parent/
+# child domain relation, plus distinctive-label rescue for generic
+# patterns like .*\.xima.*\.com and IP literals) finds only ~65 of
+# 1598 entries with no pattern reference at all. Only those are dropped.
+# Dropping to 298 would silently kill path-based ad blocking for
+# 1200+ referenced hosts. Rules and scripts are untouched; DOMAIN
+# REJECT in [Rule] works on SNI and never needed MITM.
+_COMMON_LABELS = {
+    "com", "cn", "net", "org", "api", "www", "app", "mobile", "static",
+    "cdn", "img", "image", "video", "music", "news", "mall", "shop",
+    "pay", "bank", "gov", "edu", "top", "xyz", "club", "site", "online",
+    "cloud", "data", "service", "services", "gateway", "open", "prod",
+    "beta", "release", "default", "config", "update", "download",
+    "upload", "file", "files", "media", "content", "platform", "system",
+    "center", "global", "china", "main", "home", "index", "portal",
+    "client", "server", "host", "domain", "network", "digital", "smart",
+    "life", "health", "travel", "hotel", "flight", "train", "movie",
+    "game", "games", "play", "live", "stream", "book", "read", "work",
+    "car", "auto", "house", "food", "sport", "sports", "weather", "map",
+    "maps", "location", "search", "social", "chat", "message", "mail",
+    "photo", "camera", "store", "market", "finance", "money", "credit",
+    "insurance", "stock", "fund", "tech", "science", "design", "art",
+    "fashion", "beauty", "baby", "pet", "office", "school", "hospital",
+    "doctor", "ticket", "tickets", "tour", "trip", "world", "city",
+    "road", "park", "resort", "song", "songs", "album", "artist",
+    "star", "fans", "team", "league", "cup", "race", "bus", "metro",
+    "taxi", "truck",
+}
+_PATTERN_SECTIONS = ("[Header Rewrite]", "[URL Rewrite]",
+                     "[Body Rewrite]", "[Map Local]", "[Script]")
+# Generic-host patterns whose intended target is only identifiable by
+# script name: 555Ad matches any host with /api/vN/movie/index_recommend,
+# its target entry is *.weilai555.com. Keep it explicitly.
+_GENERIC_PATTERN_HOSTS = {"weilai555.com"}
+
+def _pattern_of(section, ln):
+    if section == "[Script]":
+        m = re.search(r'pattern\s*=\s*"?([^",]+)', ln)
+        return m.group(1) if m else ln
+    toks = ln.split()
+    if toks and toks[0] in ("http-request", "http-response",
+                            "http-response-jq", "http-request-jq"):
+        return toks[1] if len(toks) > 1 else ln
+    return toks[0] if toks else ln
+
+def _host_part(pat):
+    p = pat.replace("\\/", "/")
+    m = re.search(r"://", p)
+    if not m:
+        return None
+    rest, depth, inclass, i = p[m.end():], 0, False, 0
+    while i < len(rest):
+        c = rest[i]
+        if c == "\\":
+            i += 2
+            continue
+        if inclass:
+            if c == "]":
+                inclass = False
+        elif c == "[":
+            inclass = True
+        elif c == "(":
+            depth += 1
+        elif c == ")":
+            depth = max(0, depth - 1)
+        elif c == "/" and depth == 0:
+            break
+        i += 1
+    return rest[:i]
+
+def _expand_alternations(hr, limit=64):
+    outs = [hr]
+    for _ in range(6):
+        new, changed = [], False
+        for o in outs:
+            m = re.search(r"\((?:\?:)?([a-zA-Z0-9_.-]+(?:\|[a-zA-Z0-9_.-]+)+)\)", o)
+            if m:
+                changed = True
+                new += [o[:m.start()] + a + o[m.end():]
+                        for a in m.group(1).split("|")]
+            else:
+                new.append(o)
+        outs = new[:limit]
+        if not changed:
+            break
+    return outs
+
+def _literal_domains(hr):
+    doms = set()
+    for o in _expand_alternations(hr.lower()):
+        o = o.replace("\\.", ".")
+        o = re.sub(r"\[[^\]]*\]", " ", o)
+        o = re.sub(r"\\[wdsWDS]", " ", o)
+        o = re.sub(r"\\(.)", r"\1", o)
+        o = re.sub(r"[^a-z0-9.\-]", " ", o)
+        for tok in o.split():
+            tok = tok.strip(".-")
+            if "." in tok and re.fullmatch(r"[a-z0-9-]+(\.[a-z0-9-]+)+", tok) \
+                    and re.search(r"[a-z]", tok):
+                doms.add(tok)
+    return doms
+
+def _host_core(entry):
+    h = entry.replace("%APPEND%", "").strip()
+    if h.startswith("-"):
+        return None  # exclusion entry: always keep
+    return h.lstrip("*").lstrip(".").replace("?", "").replace("*", "") \
+            .lower().strip(".")
+
+def _narrow_mitm(tail):
+    """Drop hostname entries no non-Rule pattern references. Conservative:
+    keep on parent/child domain relation to any pattern literal domain,
+    on distinctive-label appearance in any pattern host part (generic
+    patterns), and always keep exclusions."""
+    section, host_parts = None, []
+    for ln in tail:
+        s = ln.strip()
+        if s.startswith("[") and s.endswith("]"):
+            section = s
+            continue
+        if section in _PATTERN_SECTIONS and s and not s.startswith("#"):
+            hp = _host_part(_pattern_of(section, s))
+            if hp:
+                host_parts.append(hp)
+    literal = set()
+    for hp in host_parts:
+        literal |= _literal_domains(hp)
+    suffixes = set()
+    for d in literal:
+        parts = d.split(".")
+        suffixes |= {".".join(parts[i:]) for i in range(len(parts) - 1)}
+    blob = " ".join(hp.lower().replace("\\", "") for hp in host_parts)
+    out = []
+    for ln in tail:
+        if ln.strip().lower().startswith("hostname"):
+            key, _, vals = ln.partition("=")
+            keep = []
+            for v in (x.strip() for x in vals.split(",")):
+                if not v:
+                    continue
+                core = _host_core(v)
+                if core is None:
+                    keep.append(v)
+                    continue
+                parents = [".".join(core.split(".")[i:])
+                           for i in range(len(core.split(".")) - 1)]
+                labels = [x for x in re.split(r"[.\-]", core)
+                          if len(x) >= 4 and x not in _COMMON_LABELS
+                          and not x.isdigit()]
+                if core in _GENERIC_PATTERN_HOSTS \
+                        or core in suffixes or any(p in literal for p in parents) \
+                        or core in blob \
+                        or any(x in blob for x in labels):
+                    keep.append(v)
+            out.append(f"{key.strip()} = {', '.join(keep)}")
+        else:
+            out.append(ln)
+    return out
+
+
+# --- Installed-app trim (final, 2026-12-16) ---
+# User confirmed no new apps since the 2026-12-12 inventory. Keep only
+# Script/Body/URL/MapLocal/Header entries whose pattern (or script name)
+# matches an installed app or a generic ad SDK serving installed apps.
+# Rule section untouched: domain REJECT is cheap (SNI, no decrypt) and
+# still blocks ads for any app. MITM narrowing then runs on the trimmed
+# tail, so hostname shrinks to what kept patterns actually reference.
+# WeChat never decrypted/intercepted; JD splash abandoned; Ezviz mock
+# kept (ys7); only SPDB among banks (no decrypting other banking).
+_APP_KEEP = (
+    "amap", "autonavi",                                    # Gaode
+    "taobao", "tmall", "cainiao", "goofish", "xianyu",     # Taobao/Cainiao/Xianyu
+    "alicdn", "alibaba", "etao", "fliggy", "mmstat",
+    "alimama", "tanx",
+    "qq.com", "qpic", "gtimg", "tencent", "weiyun",        # QQ/TencentVideo/QQMusic
+    "meituan", "dianping", "dpfile", "sankuai",            # Meituan
+    "douyin", "snssdk", "pstatp", "byteimg", "toutiao",    # Douyin/Pipixia
+    "amemv", "iesdouyin", "pipix", "bytedance", "zijieapi",
+    "volcengine", "bytecdn", "pglstatp", "pangolin",
+    "pinduoduo", "yangkeduo",                              # Pinduoduo
+    "didi", "xiaojukeji",                                  # Didi
+    "ctrip", "trip.com", "umetrip",                        # Ctrip
+    "12306", "spdb",                                       # 12306 / SPDB only
+    "alipay", "antgroup", "antfin",                        # Alipay
+    "kfc", "yumchina",                                     # KFC
+    "ys7", "ezviz",                                        # Ezviz (mock kept)
+    "122.gov", "96333", "ts365",                           # Jiaoguan/96333
+    "caiyun", "cyapi", "colorfulclouds",                   # Caiyun
+    "aliyundrive", "alipan",                               # Aliyunpan
+    "zhuanzhuan", "meiyou", "seeyouyima",                  # Zhuanzhuan/Meiyou
+    "sf-express", "sfbuy", "shunfeng",                     # SF
+    "139.com", "cmecloud", "chinamobile", "10086",         # Mobile cloud
+    "xiaomi", "mijia", "miui", "huami", "mi.com",          # Xiaomi
+    "meitu", "spotify", "tiktok", "musical.ly",            # Meitu/Spotify/TikTok
+    "umeng", "getui", "igetui", "gdt.qq", "adview",        # generic ad SDKs
+    "jpush", "jiguang", "pangle", "talkingdata",
+    "appsflyer", "doubleclick", "googlesyndication",
+    "googleadservices", "googletagmanager",
+    "google-analytics", "admob", "inmobi", "vungle",
+    "unityads", "applovin", "ironsource", "sigmob",
+    "cnzz", "pos.baidu", "cpro.baidu", "mediav",
+    "admaster", "miaozhen", "analysys", "thinkingdata",
+    "sensorsdata", "growingio", "openinstall",
+    "sharesdk", "mobpush", "mobtech", "adchina",
+    "domob", "adwo", "winads", "sharkmob", "airad",
+    "baichuan", "mob.com", "adjust.com", "branch.io",
+)
+_APP_DROP = ("weixin", "wechat", "servicewechat", "tenpay",
+             "jd.com", "360buy", "jingdong",
+             "icbc", "ccb.com", "abchina", "bankcomm",
+             "cmbchina", "psbc", "boc.cn", "citicbank",
+             "cebbank", "hxb.com", "cib.com", "pingan.com",
+             "dbankcloud")
+_TRIM_SECTIONS = ("[Script]", "[Body Rewrite]", "[URL Rewrite]",
+                  "[Map Local]", "[Header Rewrite]")
+
+def _trim_apps(tail):
+    out, section = [], None
+    for ln in tail:
+        s = ln.strip()
+        if s.startswith("[") and s.endswith("]"):
+            section = s
+            out.append(ln)
+            continue
+        if section in _TRIM_SECTIONS and s and not s.startswith("#"):
+            pat = _pattern_of(section, s)
+            probe = pat.lower().replace("\\", "")
+            if section == "[Script]":
+                probe = s.split("=")[0].lower() + " " + probe
+            if any(k in probe for k in _APP_DROP) or \
+                    not any(k in probe for k in _APP_KEEP):
+                continue
+        out.append(ln)
+    return out
 
 def transform(text: str) -> str:
     lines = text.splitlines()
@@ -186,7 +438,7 @@ def transform(text: str) -> str:
         elif not any(k in ln.lower() for k in STRIP) \
                 and not _is_dead(ln) and not _is_wrapper(ln):
             cleaned.append(ln)
-    tail = cleaned
+    tail = _narrow_mitm(_trim_apps(cleaned))
     head = [ln for ln in head
             if not any(k in ln.lower() for k in
                        ("youtube", "googlevideo", "ytimg", "youtu.be"))]
