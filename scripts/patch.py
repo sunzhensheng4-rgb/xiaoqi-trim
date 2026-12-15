@@ -34,7 +34,7 @@ SCRIPT_PREFIX = "YouTube响应体 = type=http-response"
 HOSTNAME_PREFIX = "hostname = %APPEND% "
 HOSTNAME_DROP = "youtubei.googleapis.com"
 NAME_PREFIX = "#!name="
-NEW_NAME_LINE = "#!name=Sun定制模块-组名简化"
+NEW_NAME_LINE = "#!name=Sun定制模块-零隐患"
 # 彩云 Map Local 模拟文件下载不了, App 每行跳过并报错, 整行剔除
 # (只删这一行, 彩云其他去广告脚本/改写保留)
 DROP_SUBSTRINGS = ("mocks/caiyun.json", "iasdkauth", "amdc", "mobiledispatch")
@@ -46,6 +46,10 @@ REPLACE_LINES = {
     "DOMAIN-SUFFIX,github.com,DIRECT": "DOMAIN-SUFFIX,github.com,🇯🇵 日本日常",
     "DOMAIN-SUFFIX,githubusercontent.com,DIRECT": "DOMAIN-SUFFIX,githubusercontent.com,🇯🇵 日本日常",
     "DOMAIN-SUFFIX,graph.facebook.com,REJECT": "DOMAIN-SUFFIX,graph.facebook.com,🌐 Muse",
+    # v3: 已知国外DoH域名钉日本日常(模块白名单原DIRECT会绕方案DoH钉日本,泄漏解析元数据)
+    "DOMAIN,dns.google,DIRECT": "DOMAIN,dns.google,🇯🇵 日本日常",
+    "DOMAIN,cloudflare-dns.com,DIRECT": "DOMAIN,cloudflare-dns.com,🇯🇵 日本日常",
+    # v3: Sukka集内国外主体钉日本(与方案v3一致,防模块直连绕过)
 }
 
 # 策略名对齐现行方案组名(旧组名/通用名会被 App 乱映射到直连组)
@@ -185,7 +189,6 @@ KL_DIRECT_RULES = [
  "DOMAIN-SUFFIX,jd-express.com,DIRECT",
  "DOMAIN-SUFFIX,qunar.com,DIRECT",
  "DOMAIN-SUFFIX,lenovo.com,DIRECT",
- "DOMAIN-SUFFIX,umeng.com,DIRECT",
  "DOMAIN-SUFFIX,10086.com,DIRECT",
  "DOMAIN-SUFFIX,ct10000.com,DIRECT",
  "DOMAIN-SUFFIX,chinaunicom.com,DIRECT",
@@ -238,7 +241,6 @@ KL_DIRECT_RULES = [
  "DOMAIN-SUFFIX,hisense.com,DIRECT",
  "DOMAIN-SUFFIX,kingsoft.com,DIRECT",
  "DOMAIN-SUFFIX,cctv.com,DIRECT",
- "DOMAIN-SUFFIX,getui.com,DIRECT",
  "DOMAIN-SUFFIX,139.com,DIRECT",
  "DOMAIN-SUFFIX,jinritemai.com,DIRECT",
  "DOMAIN-SUFFIX,ecombdapi.com,DIRECT",
@@ -472,7 +474,7 @@ DOMESTIC_DEFER_RULES = {
  "DOMAIN-SUFFIX,cloudbase.net,DIRECT",
  "DOMAIN-SUFFIX,tcb-api.tencentcloudapi.com,DIRECT",
 }
-KL_MITM_NEG = ["-*.alipay.com","-*.alipayobjects.com","-*.kfc.com.cn","-*.yumchina.com","-*.qq.com","-*.weixin.qq.com","-*.wechat.com","-*.servicewechat.com","-*.qpic.cn","-*.gtimg.cn","-*.idqqimg.com","-*.qlogo.cn","-*.tenpay.com","-*.wechatpay.cn","-*.wxpay.com","-*.canny-elevator.com","-*.cannyelevator.com","-*.myqcloud.com"]
+KL_MITM_NEG = ["-*.alipay.com","-*.alipayobjects.com","-*.kfc.com.cn","-*.yumchina.com","-*.qq.com","-*.weixin.qq.com","-*.wechat.com","-*.servicewechat.com","-*.qpic.cn","-*.gtimg.cn","-*.idqqimg.com","-*.qlogo.cn","-*.tenpay.com","-*.wechatpay.cn","-*.wxpay.com","-*.canny-elevator.com","-*.canny-elevator.net","-*.canny-elevator.cn","-*.cannyelevator.com","-*.cannyelevator.cn","-*.myqcloud.com"]
 def kl_excluded(body):
     low=body.lower().replace("\\.",".")
     return any(k in low for k in KL_EXCLUDE_KEYS)
@@ -614,6 +616,77 @@ RULE_FOREIGN_TLDS = (
 )
 
 
+
+# --- 零隐患(2026-12-15审计9项) ---
+# 脚本钉commit: 2026-12-15核各仓库HEAD; 钉版后上游脚本更新不自动流入, 靠每日审计 bump
+SCRIPT_PIN = {
+ "EamonKK/RuCu6": "d7a1a8b3fb0fcda501bd23bcdd1713341f156929",
+ "ddgksf2013/Scripts": "203e38b7b8dd1082ececbd17de3aeb587ac2826c",
+ "fmz200/wool_scripts": "ba0c19e22f5217f010d1e75f15ba74b95970f8ed",
+ "kokoryh/Script": "d8afcfab97fbfb3d017cfdc759ac7c9c8d784b0d",
+ "qq2519157/adblock-modules": "788eccf8bb6b42d83ddc4bd3deb56e0a3e7ce986",
+ "zbsdsb/loon-adblock-plugins": "890f64953efc870d4ca6cc5ec19b048c88ec73bb",
+ "zirawell/R-Store": "c3364aa3ca23a104d135edd2d03ea20ff2c2ca59",
+}
+def pin_script(body):
+    def rep(m):
+        repo = m.group(1)
+        return "raw.githubusercontent.com/%s/%s/" % (repo, SCRIPT_PIN[repo]) if repo in SCRIPT_PIN else m.group(0)
+    body = re.sub(r"raw\.githubusercontent\.com/([^/]+/[^/]+)/(?:refs/heads/)?(?:main|master)/", rep, body)
+    body = body.replace("timeout=60", "timeout=10")
+    if "script-path=" in body and "timeout=" not in body:
+        body = body.rstrip() + ", timeout=10"
+    return body
+
+ZERO_DROP_RES = [
+    re.compile(r"wrapper\.cyapi\.cn", re.I),                      # 彩云wrapper脚本不带回
+    re.compile(r"home_launchConfig|jd_json|jingxi|jd_v\d", re.I),  # 京东开屏已放弃
+    re.compile(r"data-type=file", re.I),                          # 远程文件MapLocal(银行等)全删
+    re.compile(r"icbc|spdb|cmbchina|ccb\.com|unionpay|95516|api\.u51\.com", re.I),  # 银行不解密不改写
+]
+def zero_drop_slim(body, section=""):
+    if any(r.search(body) for r in ZERO_DROP_RES):
+        return True
+    if section != "Map Local" and re.search(r"caiyunapp.*activity", body, re.I):
+        return True  # 彩云activity三重处理只留MapLocal本地应答
+    low = body.lower().replace("\\.", ".")
+    # 高德只留开屏/广告类, 路线搜索导航等功能接口不改写不解密
+    if ("amap.com" in low or "autonavi" in low) and not any(
+            k in low for k in ("splash", "optimus-ads", "asa/ads", "uploadimg")):
+        return True
+    return False
+
+APPLE_DIRECT_RE = re.compile(
+    r"^DOMAIN,([^,]*\.)?(apple|icloud|itunes|cdn-apple|itunes-apple)\.com(\.cn)?,DIRECT$", re.I)
+def zero_rule_transform(body):
+    """返回改写后规则或 None(删除)。"""
+    if body == "DOMAIN,push.apple.com,DIRECT":
+        return None  # 已由首条后缀规则覆盖
+    if body == "DOMAIN,ad.12306.cn,DIRECT":
+        return "DOMAIN,ad.12306.cn,REJECT"  # 广告域名不放行
+    if body in ("DOMAIN-KEYWORD,httpsdns,REJECT", 'USER-AGENT,"httpsdns*",REJECT'):
+        return None  # HTTPDNS泛型收窄, 只留具体域名/IP清单
+    if "119.29.29.98" in body and body.startswith("URL-REGEX"):
+        return None  # 与IP-CIDR 119.29.29.98/32重复, 二选一留IP段
+    if body.startswith("URL-REGEX") and ("(25[0-5]" in body or "[0-9a-fA-F:]+" in body):
+        return None  # 任意IP /d|resolve泛型正则收窄
+    m = APPLE_DIRECT_RE.match(body)
+    if m and "push" not in body.lower():
+        return body[:-len(",DIRECT")] + ",🍎 苹果"  # 苹果精确域名不绕固定组
+    return body
+
+MITM_DROP_RES = [
+    re.compile(r"(^|\.)jd\.com$|wrapper\.cyapi\.cn$|mobile\.12306\.cn$", re.I),
+    re.compile(r"icbc|spdb|cmbchina|ccb\.com|unionpay|95516|u51\.com", re.I),
+]
+def zero_mitm_drop(entry):
+    e = entry.strip().lstrip("-").lower()
+    if any(r.search(e) for r in MITM_DROP_RES):
+        return True
+    if e.endswith("amap.com") and e != "m*.amap.com":
+        return True  # 高德只留开屏脚本需要的 m*.amap.com
+    return False
+
 def keep_rule_line(body):
     """[Rule] 行是否保留。非 REJECT(白名单/push/改指)全留;
     REJECT 只留 YouTube/Google 广告 + 中国相关 + 无法判定者。"""
@@ -645,7 +718,9 @@ def split_eol(line):
     return line, ""
 
 
-def keep_slim_line(body):
+def keep_slim_line(body, section=""):
+    if zero_drop_slim(body, section):
+        return False
     if any(s in body.lower() for s in DROP_SUBSTRINGS):
         return False
     name = body.split("=", 1)[0].strip().lower()
@@ -673,6 +748,21 @@ def main():
     hostname_slots = []
     seen_rules = set()     # (out 下标, entries, eol)
     deferred_rules = []    # 先广告后直连: 国内后缀直连攒到 [Rule] 末尾再放
+    suffix_policies = []   # (suffix, policy) 已放行后缀, 遮蔽去重
+    shadow_dropped = 0
+    def shadowed(rule):
+        parts = rule.rsplit(",", 2)
+        if len(parts) < 3 or parts[0] not in ("DOMAIN", "DOMAIN-SUFFIX"):
+            return False
+        host, pol = parts[1].lower(), parts[2]
+        if pol == "no-resolve":
+            return False
+        return any(pol == p and (host == s or host.endswith("." + s))
+                   for s, p in suffix_policies)
+    def note_suffix(rule):
+        parts = rule.rsplit(",", 2)
+        if len(parts) == 3 and parts[0] == "DOMAIN-SUFFIX":
+            suffix_policies.append((parts[1].lower(), parts[2]))
     section = ""
     for line in lines:
         body, eol = split_eol(line)
@@ -683,13 +773,17 @@ def main():
                 out.append("# --- 先广告后国内直连(与方案一致) ---"
                            + (eol or "\n"))
                 for r in deferred_rules:
+                    if shadowed(r):
+                        shadow_dropped += 1
+                        continue
+                    note_suffix(r)
                     out.append(r + (eol or "\n"))
                 deferred_rules = []
             section = m.group(1)
             out.append(line)
             if section == "Rule":
                 # 苹果推送直连第一(与方案一致); 其余国内直连攒到末尾
-                push_rule = "DOMAIN,push.apple.com,DIRECT"
+                push_rule = "DOMAIN-SUFFIX,push.apple.com,DIRECT"
                 if push_rule not in seen_rules:
                     seen_rules.add(push_rule)
                     out.append(push_rule + (eol or "\n"))
@@ -697,6 +791,7 @@ def main():
                     if r != push_rule and r not in seen_rules:
                         seen_rules.add(r)
                         deferred_rules.append(r)
+                note_suffix(push_rule)
             continue
         if body.startswith(NAME_PREFIX):
             counts["name"] += 1
@@ -722,21 +817,32 @@ def main():
                     deferred_rules.append(body)
                 continue
             if keep_rule_line(body):
+                body = zero_rule_transform(body)
+                if body is None:
+                    continue
                 st[1] += 1
                 for old_pol, new_pol in POLICY_RENAMES:
                     if body.endswith(old_pol):
                         body = body[:-len(old_pol)] + new_pol
                         break
-                if body not in seen_rules:
-                    seen_rules.add(body)
-                    out.append(body + eol)
+                if body in seen_rules:
+                    continue
+                if shadowed(body):
+                    shadow_dropped += 1
+                    continue
+                seen_rules.add(body)
+                note_suffix(body)
+                out.append(body + eol)
             continue
         if section in SLIM_SECTIONS and body.strip() \
                 and not body.strip().startswith("#"):
             st = slim_stats.setdefault(section, [0, 0])
             st[0] += 1
-            if keep_slim_line(body):
+            if keep_slim_line(body, section):
                 st[1] += 1
+                if section == "Script":
+                    body = pin_script(body)
+                    line = body + eol
                 kept_text.append(body.lower().replace("\\.", "."))
                 out.append(line)
             continue
@@ -764,7 +870,7 @@ def main():
         for e in entries:
             host_total += 1
             core = e.strip().lstrip("-").lstrip("*").lstrip(".").lower()
-            if kl_excluded(core):
+            if zero_mitm_drop(e) or kl_excluded(core):
                 continue
             if core and (core in blob
                          or any(k in core for k in APP_KEYS)):
@@ -799,6 +905,7 @@ def main():
     for sec, (total, kept) in slim_stats.items():
         print("  [%s] %d -> %d" % (sec, total, kept))
     print("  [MITM hostname] %d -> %d" % (host_total, host_kept))
+    print("  [shadow dedupe] dropped %d" % shadow_dropped)
     return 0
 
 
