@@ -5052,7 +5052,6 @@ URL-REGEX,^https://fastbuyer\.zbj\.com/configure/screenAdConfig/,REJECT
 URL-REGEX,^https://api\.qbb6\.com/ad/.*,REJECT
 URL-REGEX,^https://d\.socdm\.com/adsv/.*,REJECT
 URL-REGEX,^https://api\.izuiyou\.com/ad/.*,REJECT
-URL-REGEX,^https://api\.ys7\.com/api/ads.*,REJECT
 URL-REGEX,^https://qapi\.huolala\.cn/ads.*,REJECT
 URL-REGEX,^https://www\.terabox\.com/adx/.*,REJECT
 URL-REGEX,^https://api\.pipix\.com/api/ad/.*,REJECT
@@ -9588,8 +9587,6 @@ http:\/\/ad\.myfriday\.cn\/d\/json\/1\.1 - reject
 ^https?:\/\/i\d\.hdslb\.com\/bfs\/manga-static\/\w+\.(?>jpg|png)$ - reject-200
 ^https?:\/\/i\d\.hdslb\.com\/bfs\/fawkes - reject-dict
 ^https?:\/\/i\.zhaojinapp\.com\/APPAD - reject-200
-^https?:\/\/i\.ys7\.com\/api\/ads\/ - reject-200
-^https?:\/\/i\.ys7\.com\/api\/ads - reject
 ^https?:\/\/i1\.hoopchina\.com\.cn\/blogfile\/.+_\d{3}x\d{4} - reject-img
 ^https?:\/\/hz\.yxzq\.com\/news-configserver\/api\/v1\/query\/banner_advertisement - reject-dict
 ^https?:\/\/hxqapi\.hiyun\.tv\/api\/notification\/plans - reject-200
@@ -9981,8 +9978,6 @@ http:\/\/ad\.myfriday\.cn\/d\/json\/1\.1 - reject
 ^https?:\/\/api\.zhihu\.com\/api\/v4\/ecom_data\/config - reject-dict
 ^https?:\/\/api\.zhihu\.com\/(notifications\/v\d\/count) - reject-dict
 ^https?:\/\/api\.zcool\.com\.cn\/.*common\/open-screen - reject-200
-^https?:\/\/api\.ys7\.com\/api\/ads - reject-200
-^https?:\/\/api\.ys7\.com.*\/getAdvertising - reject-200
 ^https?:\/\/api\.yonghuivip\.com\/web\/shensuan\/ad\/getAd - reject-200
 ^https?:\/\/api\.yikaobang\.com\.cn\/index\.php\/version\/version\/check - reject
 ^https?:\/\/api\.yikaobang\.com\.cn\/index\.php\/Client\/main\/startPage - reject-200
@@ -11234,7 +11229,6 @@ https://ios.sspai.com/api/v3/recommend/page/get\?ad.*ios_home_modal - reject
 ^https?:\/\/app\.hnair\.com\/mapp\/webservice\/v1\/common\/news\/list - reject
 ^https?:\/\/gaia\.ch\.com\/ECPromotion\/appFlash - reject
 ^https?:\/\/www\.zhihu\.com\/api\/v\d\/hot_recommendation - reject
-^https?:\/\/\w+\.ys7\.com\/api\/ads - reject
 ^https?:\/\/api\.zhihu\.com\/ab\/api\/v\d\/products\/zhihu\/platforms\/ios\/config - reject
 ^https?:\/\/p\d\.meituan\.net\/cell - reject
 ^https?:\/\/explorer\.tratao\.com\/api\/client\/v\d\/xtransfer\/ad\/ - reject
@@ -11770,6 +11764,8 @@ http-response-jq (?i)^https:\/\/app\.zhuanzhuan\.com\/zz\/v2\/zzlogic\/mycontine
 http-response-jq (?i)^https:\/\/app\.zhuanzhuan\.com\/zz\/transfer\/getmymoretools$ 'walk(if type == "object" and .name == "免流量特权" then empty else . end) | del(.respData.groupList[] | select(.groupName == "活动参与" or .groupName == "金融工具"))'
 
 [Map Local]
+(?i)^https:\/\/(api|i)\.ys7\.com\/api\/ads data-type=text data="{\"code\":\"200\",\"msg\":\"success\",\"data\":{}}" header="Content-Type:application/json"
+(?i)^https:\/\/api\.ys7\.com.*\/getAdvertising data-type=text data="{\"code\":\"200\",\"msg\":\"success\",\"data\":{}}" header="Content-Type:application/json"
 # --- HTTPDNS 本地应答置空 ---
 ^https?:\/\/appconf\.mail\.163\.com\/mailmaster\/api\/http\/urlConfig\.do$ data-type=text data="{}" header="Content-Type:application/json"
 ^https:\/\/msglb\.91160\.com\/msg\/outer\/broker\/get$ data-type=text data="{}" header="Content-Type:application/json"
@@ -12752,7 +12748,7 @@ https://.+\.gamersky.com/v1/statisticAd data-type=text data="{}" header="Content
 ^https?:\/\/api\.yangkeduo\.com\/api\/ant\/entry\/navigate data-type=text data="{}" header="Content-Type:application/json"
 ^https?:\/\/cdn1\.mbs\.boc\.cn\/ubas-mgateway-static\/images\/advertType\/\.+\.jpg data-type=text data=""
 ^https?:\/\/appcloud2\.zhihu\.com\/v\d\/resource\?group_name=mp data-type=text data="{}" header="Content-Type:application/json"
-^https?:\/\/\w+\.ys7\.com\/v\d\/config\/service\/entrance\/bannerInfo data-type=text data="{}" header="Content-Type:application/json"
+(?i)^https:\/\/\w+\.ys7\.com\/v\d\/config\/service\/entrance\/bannerInfo data-type=text data="{\"code\":\"200\",\"msg\":\"success\",\"data\":{}}" header="Content-Type:application/json"
 ^https?:\/\/recommend-dy\.miguvideo\.com\/recommend-dynamic\/dataSource\/v\d\/recommend\/merge data-type=text data="{}" header="Content-Type:application/json"
 ^https?:\/\/ct\.xiaojukeji\.com\/agent\/v\d\/feeds data-type=text data="{}" header="Content-Type:application/json"
 ^https?:\/\/cdn\.cmgadx\.com\/sdk\/pool\/\w+\.json data-type=text data=""
@@ -14142,9 +14138,7 @@ https://.+\.gamersky.com/v1/statisticAd data-type=text data="{}" header="Content
 (?i)^https:\/\/app\.mval\.qq\.com\/go\/recommend\/platflashbox\? data-type=text data="{}" header="Content-Type:application/json"
 (?i)^https:\/\/app\.mval\.qq\.com\/go\/mlol_news\/search\/varcache_hotV\d\? data-type=text data="{}" header="Content-Type:application/json"
 (?i)^https:\/\/app\.mval\.qq\.com\/go\/customize_search\/article_rank_tab\? data-type=text data="{}" header="Content-Type:application/json"
-(?i)^https:\/\/api\.ys7\.com\/api\/ads data-type=text data="" status-code=404
 (?i)^https:\/\/i\.ys7\.com\/api\/user\/tabList data-type=text data="{}" header="Content-Type:application/json"
-(?i)^https:\/\/api\.ys7\.com\/v3\/config\/service\/entrance\/bannerInfo data-type=text data="{}" header="Content-Type:application/json"
 (?i)^https:\/\/api\.ys7\.com\/v3\/intelligent-app\/apps\/linkage data-type=text data="{}" header="Content-Type:application/json"
 (?i)^https:\/\/api\.ys7\.com\/v3\/configurations\/gray\/info\?(?:[^#?&]+&)*grayTypes=185 data-type=text data="{}" header="Content-Type:application/json"
 (?i)^https:\/\/api\.ys7\.com\/v3\/videoclips\/square\/video\/query data-type=text data="{}" header="Content-Type:application/json"
@@ -14790,7 +14784,6 @@ spotify = type=http-response,pattern=^https?:\/\/(?>gae2-spclient|guc3-spclient|
 smzdm_5 = type=http-response,pattern=^https?:\/\/homepage-api\.smzdm\.com\/v\d\/home,requires-body=1,max-size=0,script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/smzdm.js
 amap_12 = type=http-response,pattern=^https?:\/\/m\d\.amap\.com\/ws\/aos\/perception\/publicTravel\/beforeNavi\?,requires-body=1,max-size=0,script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/amap.js
 163news_3 = type=http-response,pattern=^https?:\/\/nex\.163\.com\/q,requires-body=1,max-size=0,script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/163news.js
-ys7 = type=http-response,pattern=^https?:\/\/\w+\.ys7\.com\/v\d\/valueadded\/operation\/config\/master\/station,requires-body=1,max-size=0,script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/ys7.js
 ehaier_2 = type=http-response,pattern=^https?:\/\/oss-zjrs\.haier\.net\/resource\/confFile\/\d{22}\.json$,requires-body=1,max-size=0,script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/haier.js
 flyert_2 = type=http-response,pattern=^https?:\/\/www\.flyert(rip)?\.com(\.cn)?\/.*plugin,requires-body=1,max-size=0,script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/flyert.js
 weibo_4 = type=http-response,pattern=^https?:\/\/api\.weibo\.cn\/2\/!\/huati\/discovery_home_bottom_channels\?,requires-body=1,max-size=0,script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/weibo.js
