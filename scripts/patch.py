@@ -34,28 +34,34 @@ SCRIPT_PREFIX = "YouTube响应体 = type=http-response"
 HOSTNAME_PREFIX = "hostname = %APPEND% "
 HOSTNAME_DROP = "youtubei.googleapis.com"
 NAME_PREFIX = "#!name="
-NEW_NAME_LINE = "#!name=Sun定制模块-国内名单补齐"
+NEW_NAME_LINE = "#!name=Sun定制模块-组名简化"
 # 彩云 Map Local 模拟文件下载不了, App 每行跳过并报错, 整行剔除
 # (只删这一行, 彩云其他去广告脚本/改写保留)
 DROP_SUBSTRINGS = ("mocks/caiyun.json", "iasdkauth", "amdc", "mobiledispatch")
 REPLACE_LINES = {
-    "DOMAIN-SUFFIX,icloud.com,DIRECT": "DOMAIN-SUFFIX,icloud.com,🍎 苹果服务-苹果·iCloud",
-    "DOMAIN,raw.githubusercontent.com,DIRECT": "DOMAIN,raw.githubusercontent.com,🇯🇵 日本-X·YT·GitHub·Gmail·Spotify",
-    "DOMAIN,github.com,DIRECT": "DOMAIN,github.com,🇯🇵 日本-X·YT·GitHub·Gmail·Spotify",
-    "DOMAIN,githubusercontent.com,DIRECT": "DOMAIN,githubusercontent.com,🇯🇵 日本-X·YT·GitHub·Gmail·Spotify",
-    "DOMAIN-SUFFIX,github.com,DIRECT": "DOMAIN-SUFFIX,github.com,🇯🇵 日本-X·YT·GitHub·Gmail·Spotify",
-    "DOMAIN-SUFFIX,githubusercontent.com,DIRECT": "DOMAIN-SUFFIX,githubusercontent.com,🇯🇵 日本-X·YT·GitHub·Gmail·Spotify",
-    "DOMAIN-SUFFIX,graph.facebook.com,REJECT": "DOMAIN-SUFFIX,graph.facebook.com,🌐 Muse港日美-Muse",
+    "DOMAIN-SUFFIX,icloud.com,DIRECT": "DOMAIN-SUFFIX,icloud.com,🍎 苹果",
+    "DOMAIN,raw.githubusercontent.com,DIRECT": "DOMAIN,raw.githubusercontent.com,🇯🇵 日本日常",
+    "DOMAIN,github.com,DIRECT": "DOMAIN,github.com,🇯🇵 日本日常",
+    "DOMAIN,githubusercontent.com,DIRECT": "DOMAIN,githubusercontent.com,🇯🇵 日本日常",
+    "DOMAIN-SUFFIX,github.com,DIRECT": "DOMAIN-SUFFIX,github.com,🇯🇵 日本日常",
+    "DOMAIN-SUFFIX,githubusercontent.com,DIRECT": "DOMAIN-SUFFIX,githubusercontent.com,🇯🇵 日本日常",
+    "DOMAIN-SUFFIX,graph.facebook.com,REJECT": "DOMAIN-SUFFIX,graph.facebook.com,🌐 Muse",
 }
 
 # 策略名对齐现行方案组名(旧组名/通用名会被 App 乱映射到直连组)
 POLICY_RENAMES = [
-    (",♻️ 自动选择", ",🇯🇵 日本-X·YT·GitHub·Gmail·Spotify"),
-    (",🌐 Meta专用", ",🌐 Muse港日美-Muse"),
-    (",🌐 Muse香港", ",🌐 Muse港日美-Muse"),
-    (",🇯🇵 日本", ",🇯🇵 日本-X·YT·GitHub·Gmail·Spotify"),
-    (",🍎 苹果服务", ",🍎 苹果服务-苹果·iCloud"),
-    (",PROXY", ",🚀 节点选择-手动备用"),
+    (",🚀 节点选择-手动备用", ",🚀 手动备用"),
+    (",🇯🇵 日本-X·YT·GitHub·Gmail·Spotify", ",🇯🇵 日本日常"),
+    (",🤖 AI服务-GPT·Claude·Gemini", ",🤖 AI"),
+    (",🌐 Muse港日美-Muse", ",🌐 Muse"),
+    (",🇺🇸 美国-TikTok", ",🇺🇸 TikTok"),
+    (",🍎 苹果服务-苹果·iCloud", ",🍎 苹果"),
+    (",♻️ 自动选择", ",🇯🇵 日本日常"),
+    (",🌐 Meta专用", ",🌐 Muse"),
+    (",🌐 Muse香港", ",🌐 Muse"),
+    (",🇯🇵 日本", ",🇯🇵 日本日常"),
+    (",🍎 苹果服务", ",🍎 苹果"),
+    (",PROXY", ",🚀 手动备用"),
 ]
 
 # Sun 装了的 App 的域名/名称关键词(小写子串匹配, 匹配范围不含 script-path,
