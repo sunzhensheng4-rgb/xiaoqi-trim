@@ -28,6 +28,12 @@ Transformations, each derived from spec:
     the sync workflow's Validate result step rejects any remaining
     youtube/googlevideo/ytimg/youtu.be text, and YouTube ad-blocking
     is handled by its own dedicated module, never this one.
+ 9. Dead remote resources stripped: every script-path and MapLocal
+    remote-file URL in the generated module was HEAD-checked
+    (2026-12-15, 185 unique URLs); the two 404s below caused the
+    app's 8 skipped lines (7 NetEase wyres script lines + 1 Caiyun
+    mock file line). Any line whose script-path / MapLocal file URL
+    is in DEAD_URLS is dropped, so import skips nothing.
 """
 import pathlib, re, sys, urllib.request
 
@@ -38,6 +44,25 @@ PROTECTED = ("weixin", "wechat", "servicewechat", "alipay", "kfc",
 STRIP = ("jd.com", "wrapper.cyapi.cn", "icbc", "ccb.com", "abchina",
          "bankcomm", "cmbchina", "psbc",
          "youtube", "googlevideo", "ytimg", "youtu.be")
+DEAD_URLS = (  # HEAD-verified 404 on 2026-12-15; app skips these lines
+    "https://raw.githubusercontent.com/Keywos/rule/main/script/wy/js/wyres.js",
+    "https://raw.githubusercontent.com/Keywos/rule/main/mocks/caiyun.json",
+)
+
+def _remote_urls(ln: str):
+    """URLs the app downloads at import: script-path + MapLocal file."""
+    urls = re.findall(r"script-path\s*=\s*([^,\s]+)", ln)
+    urls += re.findall(r'data-type\s*=\s*file\s+data\s*=\s*"?([^"\s]+)', ln)
+    return [u.strip('"') for u in urls]
+
+def _is_dead(ln: str) -> bool:
+    return any(u in DEAD_URLS for u in _remote_urls(ln))
+
+def _is_wrapper(ln: str) -> bool:
+    # Caiyun wrapper host appears regex-escaped (wrapper\\.cyapi\\.cn),
+    # which the plain STRIP substring never matched; normalize first.
+    return "wrapper.cyapi.cn" in ln.lower().replace("\\", "")
+
 GROUP_MAP = {  # any legacy/foreign group reference -> short name
     "Emby": "🚀 手动备用", "GitHub": "🇯🇵 日本日常",
     "PROXY": "🚀 手动备用",
@@ -67,7 +92,7 @@ def transform(text: str) -> str:
         low = ln.lower()
         parts = [p.strip() for p in ln.split(",")]
         policy = parts[-1] if parts else ""
-        if any(k in low for k in STRIP):
+        if any(k in low for k in STRIP) or _is_dead(ln) or _is_wrapper(ln):
             continue
         if policy == "REJECT" and any(k in low for k in PROTECTED):
             continue
@@ -79,7 +104,18 @@ def transform(text: str) -> str:
                 and "push.apple.com" not in low:
             parts[-1] = policy = "🍎 苹果"
             ln = ",".join(parts)
-        if "graph.facebook.com" in low and policy in ("REJECT", "DIRECT"):
+        # Foreign whitelist DIRECT in upstream bypasses the scheme entirely
+        # (module rules run first): github.com DIRECT caused 34 dial
+        # timeouts on cellular 2026-12-15 12:11-12:12, github unreachable
+        # direct. Foreign services must point at their scheme group.
+        FOREIGN_DIRECT = ("github.com", "githubusercontent.com",
+                          "githubassets.com", "dns.google",
+                          "cloudflare-dns.com", "cdnjs.cloudflare.com",
+                          "dropbox.com")
+        if policy == "DIRECT" and any(k in low for k in FOREIGN_DIRECT):
+            parts[-1] = policy = "🇯🇵 日本日常"
+            ln = ",".join(parts)
+        if policy == "DIRECT" and "facebook.com" in low or "graph.facebook.com" in low and policy in ("REJECT", "DIRECT"):
             # Meta API must reach the Muse group, never module-rejected
             parts[-1] = policy = "🌐 Muse"
             ln = ",".join(parts)
@@ -102,7 +138,8 @@ def transform(text: str) -> str:
             keep = [v.strip() for v in vals.split(",")
                     if v.strip() and not any(k in v.lower() for k in STRIP)]
             cleaned.append(f"{key.strip()} = {', '.join(keep)}")
-        elif not any(k in ln.lower() for k in STRIP):
+        elif not any(k in ln.lower() for k in STRIP) \
+                and not _is_dead(ln) and not _is_wrapper(ln):
             cleaned.append(ln)
     tail = cleaned
     head = [ln for ln in head
