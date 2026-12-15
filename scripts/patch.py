@@ -28,7 +28,17 @@ Transformations, each derived from spec:
     the sync workflow's Validate result step rejects any remaining
     youtube/googlevideo/ytimg/youtu.be text, and YouTube ad-blocking
     is handled by its own dedicated module, never this one.
- 9. Dead remote resources stripped: every script-path and MapLocal
+ 9. Ezviz (ys7.com) ads stay blocked but stop the retry loop
+    (2026-12-15 16:07 log: api.ys7.com cycled ~0.7s, 140 module hits
+    in 30s, app stuck on startup): the /api/ads REJECT rule and the
+    reject/reject-200 URL rewrites become Map Local success-envelope
+    empty mocks ({"code":"200","msg":"success","data":{}}), so the app
+    gets a valid empty ad response instead of a dropped connection it
+    retries. Pure ad domains (ad-material/adx.ys7.com) stay REJECT.
+    The station master-config script is stripped: it deleted
+    serviceList entries leaving null holes in the main interface
+    response; station now passes through untouched.
+10. Dead remote resources stripped: every script-path and MapLocal
     remote-file URL in the generated module was HEAD-checked
     (2026-12-15, 185 unique URLs); the two 404s below caused the
     app's 8 skipped lines (7 NetEase wyres script lines + 1 Caiyun
@@ -47,6 +57,13 @@ STRIP = ("jd.com", "wrapper.cyapi.cn", "icbc", "ccb.com", "abchina",
 DEAD_URLS = (  # HEAD-verified 404 on 2026-12-15; app skips these lines
     "https://raw.githubusercontent.com/Keywos/rule/main/script/wy/js/wyres.js",
     "https://raw.githubusercontent.com/Keywos/rule/main/mocks/caiyun.json",
+)
+YS7_MOCK_BODY = '{\\"code\\":\\"200\\",\\"msg\\":\\"success\\",\\"data\\":{}}'
+YS7_MOCKS = (
+    r"(?i)^https:\/\/(api|i)\.ys7\.com\/api\/ads"
+    f' data-type=text data="{YS7_MOCK_BODY}" header="Content-Type:application/json"',
+    r"(?i)^https:\/\/api\.ys7\.com.*\/getAdvertising"
+    f' data-type=text data="{YS7_MOCK_BODY}" header="Content-Type:application/json"',
 )
 
 def _remote_urls(ln: str):
@@ -96,6 +113,9 @@ def transform(text: str) -> str:
             continue
         if policy == "REJECT" and any(k in low for k in PROTECTED):
             continue
+        if policy == "REJECT" and "ys7.com" in low.replace("\\", "") \
+                and "/api/ads" in low.replace("\\", ""):
+            continue  # Ezviz ad API: Map Local mock below, not a drop
         for old, new in GROUP_MAP.items():
             if policy == old:
                 parts[-1] = policy = new
@@ -132,7 +152,32 @@ def transform(text: str) -> str:
     ordered = push + rejects + others + directs
 
     cleaned = []
+    section = None
+    ys7_banner_done = False
     for ln in tail:
+        s = ln.strip()
+        if s.startswith("[") and s.endswith("]"):
+            section = s
+            cleaned.append(ln)
+            if s == "[Map Local]":
+                cleaned.extend(YS7_MOCKS)
+            continue
+        norm = ln.lower().replace("\\", "")
+        if "ys7.com" in norm:
+            if section == "[URL Rewrite]" and "- reject" in norm:
+                continue  # Ezviz ad rewrites -> Map Local mocks
+            if section == "[Script]":
+                continue  # station master config passes through untouched
+            if section == "[Map Local]" and "/api/ads" in norm:
+                continue  # replaced by YS7_MOCKS success-envelope mock
+            if section == "[Map Local]" and "bannerinfo" in norm:
+                if ys7_banner_done:
+                    continue  # upstream has two bannerInfo mocks; keep one
+                ys7_banner_done = True
+                ln = (r"(?i)^https:\/\/\w+\.ys7\.com\/v\d\/config"
+                      r"\/service\/entrance\/bannerInfo"
+                      f' data-type=text data="{YS7_MOCK_BODY}"'
+                      ' header="Content-Type:application/json"')
         if ln.strip().lower().startswith("hostname"):
             key, _, vals = ln.partition("=")
             keep = [v.strip() for v in vals.split(",")
