@@ -55,6 +55,27 @@ Transformations, each derived from spec:
     app's 8 skipped lines (7 NetEase wyres script lines + 1 Caiyun
     mock file line). Any line whose script-path / MapLocal file URL
     is in DEAD_URLS is dropped, so import skips nothing.
+13. China Mobile splash narrow patch (repair v9, 2026-12-17): the
+    CMCC app splash survived because only startInit was rejected;
+    splash/popup ads come from explorePage/getAdverList, dropsAdver,
+    homepagePopup and homePage/getPopupInfo on client.app.coc.10086.cn.
+    One URL Rewrite reject-200 covers exactly those ad endpoints
+    (business interfaces untouched), and the host is added to MITM
+    so the https path is visible. Cached splash material may show
+    once until the app cache is cleared.
+14. Full installed-app ad audit (repair v10, 2026-12-17): JD section
+    restored (was stripped when JD splash was abandoned; user now
+    wants every installed app covered incl. splash), Tencent Video
+    iacc.qq.com whole-domain REJECT removed so the dedicated script
+    module can rewrite its response (hosts added to MITM), Autohome
+    already had 24 upstream REJECTs + 3 gap domains, plus gap
+    domains from public sets for Meiyou/MobileCloud/CMCC/Meitu/
+    Xiaomi/JD, and ad.oceanengine.com flipped DIRECT->REJECT
+    (ad.12306.cn stays DIRECT: its script rewrites the request). Pipixia,
+    SPDB, Jiaoguan12123, 96333 have no public ad-domain evidence;
+    no guessed domains added (Pipixia covered only via ByteDance
+    shared SDK rejects). WeChat untouched, banks other than SPDB
+    untouched, Ezviz mock kept, push first.
 """
 import pathlib, re, sys, urllib.request
 
@@ -62,7 +83,7 @@ UPSTREAM = "https://raw.githubusercontent.com/SherryBX/XiaoQi-sgmodule/main/xiao
 OUT = pathlib.Path("xiaoqi.sgmodule")
 PROTECTED = ("weixin", "wechat", "servicewechat", "alipay", "kfc",
              "yumchina", "amdc", "mobiledispatch", "canny-elevator")
-STRIP = ("jd.com", "wrapper.cyapi.cn", "icbc", "ccb.com", "abchina",
+STRIP = ("wrapper.cyapi.cn", "icbc", "ccb.com", "abchina",
          "bankcomm", "cmbchina", "psbc",
          "youtube", "googlevideo", "ytimg", "youtu.be")
 DEAD_URLS = (  # HEAD-verified 404 on 2026-12-15; app skips these lines
@@ -76,6 +97,41 @@ YS7_MOCKS = (
     r"(?i)^https:\/\/api\.ys7\.com.*\/getAdvertising"
     f' data-type=text data="{YS7_MOCK_BODY}" header="Content-Type:application/json"',
 )
+
+CMCC_SPLASH = (
+    r"^https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/DN\/"
+    r"(explorePage\/getAdverList|dropsAdver.*|homepagePopup\/.*|homePage\/getPopupInfo)"
+    " - reject-200"
+)
+CMCC_HOST = "client.app.coc.10086.cn"
+EXTRA_REJECTS = tuple(f"DOMAIN,{d},REJECT" for d in (
+    "trace.seeyouyima.com", "ad.caiyunapp.com",
+    "go.10086.cn", "navi.gd.chinamobile.com",
+    "analytics.webproxy.idc.chinamobile.com",
+    "cloudcollect.meitudata.com", "sentry-26.meitu.com",
+    "stats.autohome.com.cn", "alert.autohome.com.cn",
+    "idm.api.autohome.com.cn",
+    "ccc-x.jd.com", "ads.union.jd.com", "cactus.jd.com",
+    "jcm.jd.com", "jrclick.jd.com", "log.jd.com",
+    "stat.m.jd.com", "gia.jd.com", "x.jd.com",
+    "data.mistat.intl.xiaomi.com", "stats.music.xiaomi.com",
+    "tracker.xiaomixiaoai.com", "sentry.d.mi.com",
+    "sentry.d.xiaomi.net", "union.mi.com", "ad.duomi.com",
+    "ad.oceanengine.com",
+))
+SPLASH_FALLBACKS = (
+    r"^https?:\/\/(guide-)?acs\.m\.taobao\.com\/gw\/mtop\.taobao\.wireless\.home\.splash\.awesome\.get"
+    ' data-type=text data="{}" header="Content-Type:application/json"',
+    r"^https?:\/\/api\.(pinduoduo|yangkeduo)\.com\/api\/cappuccino\/splash"
+    ' data-type=text data="{}" header="Content-Type:application/json"',
+    r"^https?:\/\/y\.gtimg\.cn\/music\/common\/upload\/t_splash_info"
+    ' data-type=text data="{}" header="Content-Type:application/json"',
+    r"^https?:\/\/music\.y\.qq\.com\/maproxy\/getPbCompressAd"
+    ' data-type=text data="{}" header="Content-Type:application/json"',
+)
+TENCENT_VIDEO_HOSTS = ("iacc.qq.com", "i.video.qq.com",
+                       "config.ab.qq.com", "rdelivery.qq.com")
+
 
 def _remote_urls(ln: str):
     """URLs the app downloads at import: script-path + MapLocal file."""
@@ -294,6 +350,7 @@ _APP_KEEP = (
     "zhuanzhuan", "meiyou", "seeyouyima",                  # Zhuanzhuan/Meiyou
     "sf-express", "sfbuy", "shunfeng",                     # SF
     "139.com", "cmecloud", "chinamobile", "10086",         # Mobile cloud
+    "jd.com", "360buy", "jingdong", "autohome", "autoimg",  # JD/Autohome (v10)
     "xiaomi", "mijia", "miui", "huami", "mi.com",          # Xiaomi
     "meitu", "spotify", "tiktok", "musical.ly",            # Meitu/Spotify/TikTok
     "umeng", "getui", "igetui", "gdt.qq", "adview",        # generic ad SDKs
@@ -310,7 +367,6 @@ _APP_KEEP = (
     "baichuan", "mob.com", "adjust.com", "branch.io",
 )
 _APP_DROP = ("weixin", "wechat", "servicewechat", "tenpay",
-             "jd.com", "360buy", "jingdong",
              "icbc", "ccb.com", "abchina", "bankcomm",
              "cmbchina", "psbc", "boc.cn", "citicbank",
              "cebbank", "hxb.com", "cib.com", "pingan.com",
@@ -365,6 +421,10 @@ def transform(text: str) -> str:
             continue
         if policy == "REJECT" and any(k in low for k in PROTECTED):
             continue
+        if low.replace(" ","") == "domain,iacc.qq.com,reject":
+            continue  # Tencent Video script must see iacc response
+        if "ad.oceanengine.com" in low and policy == "DIRECT":
+            continue  # Douyin ad engine was DIRECT upstream; REJECT via EXTRA
         if policy == "REJECT" and "ys7.com" in low.replace("\\", "") \
                 and "/api/ads" in low.replace("\\", ""):
             continue  # Ezviz ad API: Map Local mock below, not a drop
@@ -396,6 +456,9 @@ def transform(text: str) -> str:
         seen.add(ln)
         kept.append((policy, ln))
 
+    for ln in EXTRA_REJECTS:
+        if ln not in seen:
+            seen.add(ln); kept.append(("REJECT", ln))
     push = [ln for pol, ln in kept if "push.apple.com" in ln]
     rejects = [ln for pol, ln in kept if pol == "REJECT" and ln not in push]
     directs = [ln for pol, ln in kept if pol == "DIRECT" and ln not in push]
@@ -413,6 +476,9 @@ def transform(text: str) -> str:
             cleaned.append(ln)
             if s == "[Map Local]":
                 cleaned.extend(YS7_MOCKS)
+                cleaned.extend(SPLASH_FALLBACKS)
+            if s == "[URL Rewrite]":
+                cleaned.append(CMCC_SPLASH)
             continue
         norm = ln.lower().replace("\\", "")
         if "ys7.com" in norm:
@@ -439,6 +505,17 @@ def transform(text: str) -> str:
                 and not _is_dead(ln) and not _is_wrapper(ln):
             cleaned.append(ln)
     tail = _narrow_mitm(_trim_apps(cleaned))
+    # CMCC splash host must be decrypted for the URL Rewrite path match;
+    # upstream hostname list has no 10086 entry, append if narrowing
+    # did not already keep it (dedupe: append only when absent).
+    def _add_hosts(ln):
+        if not ln.strip().lower().startswith("hostname"):
+            return ln
+        for h in (CMCC_HOST,) + TENCENT_VIDEO_HOSTS:
+            if h not in ln:
+                ln += f", {h}"
+        return ln
+    tail = [_add_hosts(ln) for ln in tail]
     head = [ln for ln in head
             if not any(k in ln.lower() for k in
                        ("youtube", "googlevideo", "ytimg", "youtu.be"))]
