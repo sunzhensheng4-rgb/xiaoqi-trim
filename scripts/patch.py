@@ -76,6 +76,15 @@ Transformations, each derived from spec:
     no guessed domains added (Pipixia covered only via ByteDance
     shared SDK rejects). WeChat untouched, banks other than SPDB
     untouched, Ezviz mock kept, push first.
+15. Gaode iasdkauth mock stripped (daily audit 2026-12-17): upstream
+    Map Local answers dualstack-(arestapi|restios).amap.com
+    /v\\d/iasdkauth with an empty body. That endpoint is Gaode's
+    auth/config handshake, not an ad; faking an empty response
+    risks breaking app auth and violates the standing rule that
+    the iasdkauth mock must not be carried back. The line is
+    dropped in every tail section; MITM narrowing then removes
+    any hostname only that pattern referenced. Gaode splash/ad
+    rewrites (splash_screen, startup/init, etc.) are untouched.
 """
 import pathlib, re, sys, urllib.request
 
@@ -481,6 +490,8 @@ def transform(text: str) -> str:
                 cleaned.append(CMCC_SPLASH)
             continue
         norm = ln.lower().replace("\\", "")
+        if "iasdkauth" in norm:
+            continue  # Gaode auth handshake: never fake an empty reply
         if "ys7.com" in norm:
             if section == "[URL Rewrite]" and "- reject" in norm:
                 continue  # Ezviz ad rewrites -> Map Local mocks
