@@ -107,6 +107,34 @@ Transformations, each derived from spec:
     incl. WeChat mini-program scripts and bank MITM hosts; see
     _merge_extras for dedupe/pre-matching/DIRECT handling. This
     supersedes the v11 no-WeChat/no-bank scope for merged lines.
+18. Gaode kelee script dead (repair v13, 2026-12-17): after v12 sync
+    the phone skipped 4 lines whose script-path
+    kelee.one/Resource/JavaScript/Amap/Amap_remove_ads.js returns
+    404 on device (403 from sandbox). No live kelee replacement
+    exists: kelee-one/Tool Amap_remove_ads.sgmodule and the
+    kobelalala/adblock-scripts mirror of the same path are also
+    404, hub.kelee.one exposes no plugin file URL, and
+    luestr/ProxyResource no longer carries the file. The 4
+    surviving lines are therefore handled against the upstream
+    Gaode script already running in this module (zirawell
+    R-Store amap.js, upstream lines amap_10..amap_23), whose
+    url.includes branches cover all 4 endpoints
+    (search_bff/hotword, dsp/profile nodefaasv3,
+    valueadded/alimama/splash_screen, search coupon/info +
+    poi/detail): search-bar line is repointed to it (no upstream
+    pattern triggered that branch before); navigation-detail
+    line is repointed and narrowed to info.amap.com (the m5
+    branch is already upstream amap_17 with the same script);
+    profile and splash lines are dropped as exact duplicates
+    (amap_16 zirawell nodefaasv\\d + amap_5 ddgksf nodefaas;
+    ddgksf amap splash_screen + splash reject-200 rewrites).
+    Drops/narrowing are conditional on that upstream coverage
+    still being present, so if upstream ever removes it the
+    repointed kelee lines come back instead of leaving a gap.
+    The other 10 kelee Gaode lines in the merged data were
+    already deduped against upstream in v12; the repoint below
+    also covers them if they ever survive dedupe again. No
+    other line changes.
 """
 import pathlib, re, sys, urllib.request
 
@@ -590,6 +618,30 @@ def _merge_extras(text):
         core = re.sub(r"\(.*?\).*", "", p).rstrip("\\?.$")
         return len(core) > 25 and any(core in ep
                                       for ep in _exist_script_pats)
+    # Repair v13: kelee Gaode script is 404 on device; repoint to the
+    # zirawell amap.js already running upstream (amap_10..amap_23),
+    # whose branches cover these endpoints. Profile/splash kelee
+    # lines duplicate upstream coverage the v12 normalization missed
+    # (nodefaasv3 vs nodefaasv\d; m5 splash vs .* splash), so drop
+    # them only while that coverage is present; navigation-detail
+    # narrows to info.amap.com only while upstream amap_17 covers
+    # the m5 branch with the same script. See docstring item 18.
+    _AMAP_DEAD = ("https://kelee.one/Resource/JavaScript/Amap/"
+                  "Amap_remove_ads.js")
+    _AMAP_LIVE = ("https://raw.githubusercontent.com/zirawell/"
+                  "R-Store/main/Res/Scripts/AntiAd/amap.js")
+    _amap_profile_covered = any("nodefaas" in p
+                                for p in _exist_script_pats)
+    _amap_splash_covered = any("amap" in p and "splash_screen" in p
+                               for p in _exist_pats)
+    _amap_detail_m5_covered = any(
+        r"m5\.amap" in p and r"poi\/detail" in p
+        for p in _exist_script_pats)
+    _AMAP_DROP = set()
+    if _amap_profile_covered:
+        _AMAP_DROP.add("高德地图-移除我的页面推广")
+    if _amap_splash_covered:
+        _AMAP_DROP.add("高德地图-移除开屏广告")
     for sec, extra_lines in _EXTRA_SECTIONS.items():
         if sec in ("[Rule]", "[MITM]"):
             continue
@@ -599,6 +651,14 @@ def _merge_extras(text):
         if sec == "[Script]":
             names = {ln.split("=")[0].strip() for ln in cur_lines}
         for ln in extra_lines:
+            if sec == "[Script]" and \
+                    ln.split("=")[0].strip() in _AMAP_DROP:
+                continue  # v13: exact duplicate of upstream coverage
+            if _AMAP_DEAD in ln:
+                ln = ln.replace(_AMAP_DEAD, _AMAP_LIVE)
+                if _amap_detail_m5_covered:
+                    ln = ln.replace(r"(?:info|m5)\.amap\.com",
+                                    r"info\.amap\.com")
             if "iasdkauth" in ln.lower() or ln in seen:
                 continue
             if _norm(_pat(sec, ln)) in _exist_pats:
