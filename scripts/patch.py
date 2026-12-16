@@ -135,6 +135,25 @@ Transformations, each derived from spec:
     already deduped against upstream in v12; the repoint below
     also covers them if they ever survive dedupe again. No
     other line changes.
+19. SPDB splash full block (repair v15, 2026-12-17): v13 output
+    contained ZERO spdb lines -- upstream XiaoQi and the merged
+    collection carry no SPDB rule at all, so the splash was never
+    intercepted (phone log: zero SPDB traffic, cached material).
+    Public evidence: blackmatrix7 ios_rule_script Advertising/
+    AdvertisingLite reject lban.spdb.com.cn
+    /mspmk-web-component/(getAdvList|prefetchAdvList).ah with
+    lban.spdb.com.cn in MITM; bai1zi AD.sgmodule rejects the
+    splash material CDNs cdnmlmda.res.spdb.com.cn and
+    mlmdacdn.spdb.com.cn under /oss/product-mm/app/default/
+    (sized png + jpg/gif/jpeg). v15 adds exactly those URL
+    rewrites (reject-200), adds the three hosts to MITM (SPDB
+    decryption retained at user instruction: full intercept),
+    and AND-rejects QUIC/UDP-443 on the three hosts to force
+    TCP so MITM sees the request (same mechanism that fixed
+    Tencent Video). No whole-domain REJECT, no wap.spdb.com.cn
+    (mobile-banking main host) touched. Cached splash material
+    may still show until the app refreshes its cache; no
+    reinstall of the banking app is required or advised.
 """
 import pathlib, re, sys, urllib.request
 
@@ -210,6 +229,26 @@ SPLASH_FALLBACKS = (
 )
 TENCENT_VIDEO_HOSTS = ("iacc.qq.com", "i.video.qq.com",
                        "config.ab.qq.com", "rdelivery.qq.com")
+# --- repair v15: SPDB splash (see docstring item 19) ---
+SPDB_SPLASH = (
+    # blackmatrix7 Advertising: splash/popup ad list endpoints
+    r"^https?:\/\/lban\.spdb\.com\.cn\/mspmk-web-component\/(getAdvList|prefetchAdvList)\.ah"
+    " - reject-200",
+    # bai1zi AD.sgmodule: splash material CDNs, marketing path only
+    r"^https?:\/\/(cdnmlmda\.res|mlmdacdn)\.spdb\.com\.cn\/oss\/product-mm\/app\/default\/.*\.(jpg|gif|jpeg|JPG)"
+    " - reject-200",
+    r"^https?:\/\/(cdnmlmda\.res|mlmdacdn)\.spdb\.com\.cn\/oss\/product-mm\/app\/default\/[a-z0-9]{8}-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{20}_[0-9]{3,4}x[0-9]{3,4}\.png"
+    " - reject-200",
+)
+SPDB_HOSTS = ("lban.spdb.com.cn", "cdnmlmda.res.spdb.com.cn",
+              "mlmdacdn.spdb.com.cn")
+SPDB_QUIC_RULES = tuple(
+    f"AND,((DOMAIN,{h}),(PROTOCOL,{p})),REJECT"
+    for h in SPDB_HOSTS for p in ("QUIC",)
+) + tuple(
+    f"AND,((DOMAIN,{h}),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT"
+    for h in SPDB_HOSTS
+)
 
 
 def _remote_urls(ln: str):
@@ -757,7 +796,7 @@ def transform(text: str) -> str:
         seen.add(ln)
         kept.append((policy, ln))
 
-    for ln in EXTRA_REJECTS:
+    for ln in EXTRA_REJECTS + SPDB_QUIC_RULES:
         if ln not in seen:
             seen.add(ln); kept.append(("REJECT", ln))
     push = [ln for pol, ln in kept if "push.apple.com" in ln]
@@ -780,6 +819,7 @@ def transform(text: str) -> str:
                 cleaned.extend(SPLASH_FALLBACKS)
             if s == "[URL Rewrite]":
                 cleaned.append(CMCC_SPLASH)
+                cleaned.extend(SPDB_SPLASH)
             continue
         norm = ln.lower().replace("\\", "")
         if "iasdkauth" in norm:
@@ -814,7 +854,7 @@ def transform(text: str) -> str:
     def _add_hosts(ln):
         if not ln.strip().lower().startswith("hostname"):
             return ln
-        for h in (CMCC_HOST,) + TENCENT_VIDEO_HOSTS:
+        for h in (CMCC_HOST,) + TENCENT_VIDEO_HOSTS + SPDB_HOSTS:
             if h not in ln:
                 ln += f", {h}"
         return ln
