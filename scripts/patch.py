@@ -136,6 +136,19 @@ Transformations, each derived from spec:
     also covers them if they ever survive dedupe again. No
     other line changes.
 20. CMCC splash v16: log 2026-12-17 11:46-48 startInit script unchanged x6, other ad endpoints zero traffic; public modules reject startInit+getAdverList. Add init/startInit reject-200.
+21. CMCC splash v17 (2026-12-17 log 11:53-56): v16 empty reject-200 on
+    startInit made the app retry every ~2s (33 hits/3min) and keep
+    showing the cached splash; no material-CDN traffic at all in log
+    (res.coc.10086.cn zero, only client/h.app.coc.10086.cn), so the
+    image is local cache, not QUIC bypass. Keywos noAdrule notes direct
+    reject causes violent retry/cache use and Map-Locals startInit+
+    getAdverList to an empty dict instead. v17: startInit leaves the
+    reject-200 rewrite, gets Map Local {} success-empty; splash
+    material images on res.coc.10086.cn reject-200 (image extensions
+    only, canvas json untouched), ad.mcloud.139.com DOMAIN REJECT,
+    and QUIC/UDP-443 AND-reject on client/h/res.coc + ad.mcloud to
+    force TCP so MITM sees paths (Tencent/SPDB mechanism). Cached
+    splash may show until its local expiry; no new material can land.
 19. SPDB splash full block (repair v15, 2026-12-17): v13 output
     contained ZERO spdb lines -- upstream XiaoQi and the merged
     collection carry no SPDB rule at all, so the splash was never
@@ -179,13 +192,32 @@ YS7_MOCKS = (
 
 CMCC_SPLASH = (
     r"^https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/DN\/"
-    r"(explorePage\/getAdverList|init\/startInit|dropsAdver.*|homepagePopup\/.*|homePage\/getPopupInfo)"
+    r"(explorePage\/getAdverList|dropsAdver.*|homepagePopup\/.*|homePage\/getPopupInfo)"
+    " - reject-200"
+)
+# v17: startInit empty reject-200 -> violent retry + cached splash kept.
+# Map Local empty dict (Keywos noAdrule) is a valid empty response.
+CMCC_STARTINIT_MOCK = (
+    r"^https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/DN\/init\/startInit"
+    ' data-type=text data="{}" header="Content-Type:application/json"'
+)
+# v17: splash material CDN images only (canvas .json on same host kept).
+CMCC_MATERIAL = (
+    r"^https?:\/\/res\.coc\.10086\.cn\/.*\.(jpg|jpeg|png|gif|webp)(\?.*)?$"
     " - reject-200"
 )
 CMCC_HOST = "client.app.coc.10086.cn"
+CMCC_HOSTS = ("client.app.coc.10086.cn", "h.app.coc.10086.cn",
+              "res.coc.10086.cn", "ad.mcloud.139.com")
+CMCC_QUIC_RULES = tuple(
+    f"AND,((DOMAIN,{h}),(PROTOCOL,QUIC)),REJECT" for h in CMCC_HOSTS
+) + tuple(
+    f"AND,((DOMAIN,{h}),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT"
+    for h in CMCC_HOSTS
+)
 EXTRA_REJECTS = tuple(f"DOMAIN,{d},REJECT" for d in (
     "trace.seeyouyima.com", "ad.caiyunapp.com",
-    "go.10086.cn", "navi.gd.chinamobile.com",
+    "go.10086.cn", "navi.gd.chinamobile.com", "ad.mcloud.139.com",
     "analytics.webproxy.idc.chinamobile.com",
     "cloudcollect.meitudata.com", "sentry-26.meitu.com",
     "stats.autohome.com.cn", "alert.autohome.com.cn",
@@ -797,7 +829,7 @@ def transform(text: str) -> str:
         seen.add(ln)
         kept.append((policy, ln))
 
-    for ln in EXTRA_REJECTS + SPDB_QUIC_RULES:
+    for ln in EXTRA_REJECTS + SPDB_QUIC_RULES + CMCC_QUIC_RULES:
         if ln not in seen:
             seen.add(ln); kept.append(("REJECT", ln))
     push = [ln for pol, ln in kept if "push.apple.com" in ln]
@@ -816,10 +848,12 @@ def transform(text: str) -> str:
             section = s
             cleaned.append(ln)
             if s == "[Map Local]":
+                cleaned.append(CMCC_STARTINIT_MOCK)
                 cleaned.extend(YS7_MOCKS)
                 cleaned.extend(SPLASH_FALLBACKS)
             if s == "[URL Rewrite]":
                 cleaned.append(CMCC_SPLASH)
+                cleaned.append(CMCC_MATERIAL)
                 cleaned.extend(SPDB_SPLASH)
             continue
         norm = ln.lower().replace("\\", "")
@@ -855,7 +889,7 @@ def transform(text: str) -> str:
     def _add_hosts(ln):
         if not ln.strip().lower().startswith("hostname"):
             return ln
-        for h in (CMCC_HOST,) + TENCENT_VIDEO_HOSTS + SPDB_HOSTS:
+        for h in CMCC_HOSTS + TENCENT_VIDEO_HOSTS + SPDB_HOSTS:
             if h not in ln:
                 ln += f", {h}"
         return ln
