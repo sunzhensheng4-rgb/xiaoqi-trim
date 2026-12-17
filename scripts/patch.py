@@ -17,8 +17,19 @@ Transformations, each derived from spec:
     only ads die). Other ad rejects stay.
  3. Bank/JD/Caiyun-wrapper scripts + MITM entries stripped (no decrypting
     banking, no JD splash fight, no download-wrapper resurrection).
- 4. Apple exact-domain DIRECT -> Apple group (push stays DIRECT first),
-    so Apple traffic cannot bypass the fixed-node group.
+ 4. Apple 100% direct (repair v19, 2026-12-17): every Apple suffix
+    (apple.com/icloud.com/mzstatic/aaplimg/itunes/cdn-apple/
+    icloud-content/me.com/mac.com/apple-dns.net/apple-cloudkit.com/
+    apple-mapkit.com/cloudkit.com/apple.com.cn/icloud.com.cn/
+    apple.news/shazam.com/appsto.re/apple.cn/icloud.cn/
+    apple.com.edgekey.net) -> Apple group, whose only member is
+    DIRECT in the scheme; push stays DIRECT first. Apple REJECT
+    rules (ads/analytics subdomains) are dropped, Apple
+    script/rewrite/MapLocal/header lines are dropped, and Apple
+    hosts are removed from MITM with explicit exclusions, so the
+    module can neither reject, proxy, decrypt nor rewrite Apple
+    system traffic. Trade-off accepted by user: Apple ads/
+    analytics go direct unblocked.
  5. Rule order: push DIRECT first, all REJECT before domestic DIRECT
     (kill domestic ads first, then direct), matching the scheme.
  6. MITM hostname list: Kangli domains excluded, stripped apps removed.
@@ -631,6 +642,11 @@ def _merge_extras(text):
     added_rules = []
     for ln in _EXTRA_SECTIONS.get("[Rule]", []):
         ln = ln.replace(",pre-matching", "")
+        if _is_apple(ln) and "push.apple.com" not in ln.lower():
+            _k, _p = _simple_matcher(ln)
+            if _p.startswith("REJECT"):
+                continue  # v19: merged extras must not reject Apple
+            ln = ln.rsplit(",", 1)[0] + ",🍎 苹果"
         if ln.lower().replace(" ", "") == "domain,iacc.qq.com,reject":
             continue
         if "iasdkauth" in ln.lower():
@@ -738,6 +754,8 @@ def _merge_extras(text):
         if sec == "[Script]":
             names = {ln.split("=")[0].strip() for ln in cur_lines}
         for ln in extra_lines:
+            if _is_apple(ln):
+                continue  # v19: merged extras must not touch Apple
             if sec == "[Script]" and \
                     ln.split("=")[0].strip() in _AMAP_DROP:
                 continue  # v13: exact duplicate of upstream coverage
@@ -771,6 +789,8 @@ def _merge_extras(text):
             continue
         vals = ln.split("=", 1)[1].replace("%APPEND%", " ")
         for v in (x.strip() for x in vals.split(",")):
+            if v and not v.startswith("-") and _apple_host(v):
+                continue  # v19: Apple never decrypted (keep exclusions)
             if v and v.lower() not in seen_h:
                 seen_h.add(v.lower())
                 hosts.append(v)
@@ -780,6 +800,26 @@ def _merge_extras(text):
         out.append(sec)
         out.extend(secs[sec])
     return "\n".join(out) + "\n"
+
+
+APPLE_SUFFIXES = ("apple.com", "icloud.com", "icloud-content.com",
+                  "mzstatic.com", "aaplimg.com", "cdn-apple.com",
+                  "itunes.com", "me.com", "mac.com", "apple-dns.net",
+                  "apple-cloudkit.com", "apple-mapkit.com",
+                  "cloudkit.com", "apple.com.cn", "icloud.com.cn",
+                  "apple.news", "shazam.com", "appsto.re",
+                  "apple.cn", "icloud.cn", "apple.com.edgekey.net")
+
+def _is_apple(ln):
+    low = ln.lower().replace("\\", "")
+    return any(("." + s) in low or ("," + s) in low or ("//" + s) in low
+               or ("*." + s) in low or ("+" + s) in low
+               or low.strip().startswith(s)
+               for s in APPLE_SUFFIXES)
+
+def _apple_host(v):
+    v = v.strip().lower().lstrip("-").lstrip("*.")
+    return any(v == s or v.endswith("." + s) for s in APPLE_SUFFIXES)
 
 def transform(text: str) -> str:
     lines = text.splitlines()
@@ -820,8 +860,9 @@ def transform(text: str) -> str:
             if policy == old:
                 parts[-1] = policy = new
                 ln = ",".join(parts)
-        if policy == "DIRECT" and ("apple.com" in low or "icloud.com" in low) \
-                and "push.apple.com" not in low:
+        if _is_apple(ln) and "push.apple.com" not in low:
+            if policy.startswith("REJECT"):
+                continue  # v19: module must never reject Apple
             parts[-1] = policy = "🍎 苹果"
             ln = ",".join(parts)
         # Foreign whitelist DIRECT in upstream bypasses the scheme entirely
@@ -892,8 +933,11 @@ def transform(text: str) -> str:
         if ln.strip().lower().startswith("hostname"):
             key, _, vals = ln.partition("=")
             keep = [v.strip() for v in vals.split(",")
-                    if v.strip() and not any(k in v.lower() for k in STRIP)]
+                    if v.strip() and not any(k in v.lower() for k in STRIP)
+                    and (v.strip().startswith("-") or not _apple_host(v))]
             cleaned.append(f"{key.strip()} = {', '.join(keep)}")
+        elif _is_apple(ln):
+            continue  # v19: no script/rewrite/mock touches Apple
         elif not any(k in ln.lower() for k in STRIP) \
                 and not _is_dead(ln) and not _is_wrapper(ln):
             cleaned.append(ln)
@@ -917,6 +961,10 @@ def transform(text: str) -> str:
     # MITM: ensure Kangli excluded from decryption
     if "hostname" in text and "canny-elevator" not in text:
         text = re.sub(r"(hostname\s*=.*)", r"\1, -*.canny-elevator.net, -*.canny-elevator.cn",
+                      text, count=1)
+    if "hostname" in text and "-*.apple.com" not in text:
+        excl = ", " + ", ".join("-*." + s for s in APPLE_SUFFIXES)
+        text = re.sub(r"(hostname\s*=.*)", lambda m: m.group(1) + excl,
                       text, count=1)
     return _merge_extras(text + "\n")
 
