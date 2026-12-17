@@ -7613,7 +7613,7 @@ AND,((DOMAIN-KEYWORD,tnc,extended-matching),(OR,((DOMAIN-SUFFIX,capcutapi.com,ex
 http-response ^https?:\/\/(?:i|pre)\.video\.qq\.com\/ header-replace Alt-Svc clear
 http-response ^https?:\/\/iacc\.qq\.com\/ header-replace Alt-Svc clear
 [URL Rewrite]
-^https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/DN\/(explorePage\/getAdverList|dropsAdver.*|homepagePopup\/.*|homePage\/getPopupInfo) - reject-200
+^https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/DN\/(explorePage\/getAdverList|init\/startInit|dropsAdver.*|homepagePopup\/.*|homePage\/getPopupInfo) - reject-200
 ^https?:\/\/lban\.spdb\.com\.cn\/mspmk-web-component\/(getAdvList|prefetchAdvList)\.ah - reject-200
 ^https?:\/\/(cdnmlmda\.res|mlmdacdn)\.spdb\.com\.cn\/oss\/product-mm\/app\/default\/.*\.(jpg|gif|jpeg|JPG) - reject-200
 ^https?:\/\/(cdnmlmda\.res|mlmdacdn)\.spdb\.com\.cn\/oss\/product-mm\/app\/default\/[a-z0-9]{8}-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{20}_[0-9]{3,4}x[0-9]{3,4}\.png - reject-200
