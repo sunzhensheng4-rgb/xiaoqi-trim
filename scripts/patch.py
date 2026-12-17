@@ -135,6 +135,7 @@ Transformations, each derived from spec:
     already deduped against upstream in v12; the repoint below
     also covers them if they ever survive dedupe again. No
     other line changes.
+20. CMCC splash v16: log 2026-12-17 11:46-48 startInit script unchanged x6, other ad endpoints zero traffic; public modules reject startInit+getAdverList. Add init/startInit reject-200.
 19. SPDB splash full block (repair v15, 2026-12-17): v13 output
     contained ZERO spdb lines -- upstream XiaoQi and the merged
     collection carry no SPDB rule at all, so the splash was never
@@ -178,7 +179,7 @@ YS7_MOCKS = (
 
 CMCC_SPLASH = (
     r"^https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/DN\/"
-    r"(explorePage\/getAdverList|dropsAdver.*|homepagePopup\/.*|homePage\/getPopupInfo)"
+    r"(explorePage\/getAdverList|init\/startInit|dropsAdver.*|homepagePopup\/.*|homePage\/getPopupInfo)"
     " - reject-200"
 )
 CMCC_HOST = "client.app.coc.10086.cn"
