@@ -17,7 +17,7 @@ Transformations, each derived from spec:
     only ads die). Other ad rejects stay.
  3. Bank/JD/Caiyun-wrapper scripts + MITM entries stripped (no decrypting
     banking, no JD splash fight, no download-wrapper resurrection).
- 4. Apple 100% direct (repair v19, 2026-12-17): every Apple suffix
+ 4. Apple 100% direct (repair v21, 2026-12-18: group names carry explicit purpose remarks; module group references synced. v19 Apple 100% direct, 2026-12-17): every Apple suffix
     (apple.com/icloud.com/mzstatic/aaplimg/itunes/cdn-apple/
     icloud-content/me.com/mac.com/apple-dns.net/apple-cloudkit.com/
     apple-mapkit.com/cloudkit.com/apple.com.cn/icloud.com.cn/
@@ -325,8 +325,8 @@ def _is_wrapper(ln: str) -> bool:
     return "wrapper.cyapi.cn" in norm or "biz.cyapi.cn" in norm
 
 GROUP_MAP = {  # any legacy/foreign group reference -> short name
-    "Emby": "🚀 手动备用", "GitHub": "🇯🇵 日本日常",
-    "PROXY": "🚀 手动备用",
+    "Emby": "🚀 手动备用（默认日本日常/手动换节点）", "GitHub": "🇯🇵 日本日常（Spotify/Gmail/GitHub/Telegram/国外网站）",
+    "PROXY": "🚀 手动备用（默认日本日常/手动换节点）",
 }
 
 # --- MITM hostname narrowing (A step, 2026-12-16) ---
@@ -646,7 +646,7 @@ def _merge_extras(text):
             _k, _p = _simple_matcher(ln)
             if _p.startswith("REJECT"):
                 continue  # v19: merged extras must not reject Apple
-            ln = ln.rsplit(",", 1)[0] + ",🍎 苹果"
+            ln = ln.rsplit(",", 1)[0] + ",🍎 苹果系统（推送/更新/商店/iCloud直连）"
         if ln.lower().replace(" ", "") == "domain,iacc.qq.com,reject":
             continue
         if "iasdkauth" in ln.lower():
@@ -863,7 +863,7 @@ def transform(text: str) -> str:
         if _is_apple(ln) and "push.apple.com" not in low:
             if policy.startswith("REJECT"):
                 continue  # v19: module must never reject Apple
-            parts[-1] = policy = "🍎 苹果"
+            parts[-1] = policy = "🍎 苹果系统（推送/更新/商店/iCloud直连）"
             ln = ",".join(parts)
         # Foreign whitelist DIRECT in upstream bypasses the scheme entirely
         # (module rules run first): github.com DIRECT caused 34 dial
@@ -874,11 +874,11 @@ def transform(text: str) -> str:
                           "cloudflare-dns.com", "cdnjs.cloudflare.com",
                           "dropbox.com")
         if policy == "DIRECT" and any(k in low for k in FOREIGN_DIRECT):
-            parts[-1] = policy = "🇯🇵 日本日常"
+            parts[-1] = policy = "🇯🇵 日本日常（Spotify/Gmail/GitHub/Telegram/国外网站）"
             ln = ",".join(parts)
         if policy == "DIRECT" and "facebook.com" in low or "graph.facebook.com" in low and policy in ("REJECT", "DIRECT"):
             # Meta API must reach the Muse group, never module-rejected
-            parts[-1] = policy = "🌐 Muse"
+            parts[-1] = policy = "🌐 Muse（Muse/Meta/Facebook）"
             ln = ",".join(parts)
         if ln in seen:
             continue
