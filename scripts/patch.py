@@ -149,6 +149,15 @@ Transformations, each derived from spec:
     and QUIC/UDP-443 AND-reject on client/h/res.coc + ad.mcloud to
     force TCP so MITM sees paths (Tencent/SPDB mechanism). Cached
     splash may show until its local expiry; no new material can land.
+22. Caiyun fix v18 (2026-12-17 log 13:15-13:16): biz.cyapi.cn TLS
+    clientWentAway x110 in 23s (app rejects MITM on its user/auth
+    API), starplucker.cyapi.cn then returns 401 (message_center,
+    config/cypage), operation/features script aborts on missing
+    data, no weather-API traffic at all -- app hangs at auth.
+    Strip caiyun_json9/10 (biz user/user_detail VIP scripts) and
+    biz.cyapi.cn from MITM hostname; starplucker/ad.cyapi.cn
+    ad-cleaning untouched. Trade-off: fake-VIP unlock via biz gone,
+    app function restored.
 19. SPDB splash full block (repair v15, 2026-12-17): v13 output
     contained ZERO spdb lines -- upstream XiaoQi and the merged
     collection carry no SPDB rule at all, so the splash was never
@@ -175,7 +184,7 @@ UPSTREAM = "https://raw.githubusercontent.com/SherryBX/XiaoQi-sgmodule/main/xiao
 OUT = pathlib.Path("xiaoqi.sgmodule")
 PROTECTED = ("weixin", "wechat", "servicewechat", "alipay", "kfc",
              "yumchina", "amdc", "mobiledispatch", "canny-elevator")
-STRIP = ("wrapper.cyapi.cn", "icbc", "ccb.com", "abchina",
+STRIP = ("wrapper.cyapi.cn", "biz.cyapi.cn", "icbc", "ccb.com", "abchina",
          "bankcomm", "cmbchina", "psbc",
          "youtube", "googlevideo", "ytimg", "youtu.be")
 DEAD_URLS = (  # HEAD-verified 404 on 2026-12-15; app skips these lines
@@ -294,9 +303,15 @@ def _is_dead(ln: str) -> bool:
     return any(u in DEAD_URLS for u in _remote_urls(ln))
 
 def _is_wrapper(ln: str) -> bool:
-    # Caiyun wrapper host appears regex-escaped (wrapper\\.cyapi\\.cn),
+    # Caiyun wrapper/biz hosts appear regex-escaped (wrapper\\.cyapi\\.cn),
     # which the plain STRIP substring never matched; normalize first.
-    return "wrapper.cyapi.cn" in ln.lower().replace("\\", "")
+    # v18: biz.cyapi.cn is Caiyun's user/auth API; decrypting it (for the
+    # caiyun_json9/10 VIP-unlock scripts) makes the app abort TLS
+    # (log 2026-12-17 13:15: 110 clientWentAway in 23s, starplucker
+    # then 401s, app hangs). Strip biz scripts + MITM host; starplucker
+    # ad-cleaning scripts stay.
+    norm = ln.lower().replace("\\", "")
+    return "wrapper.cyapi.cn" in norm or "biz.cyapi.cn" in norm
 
 GROUP_MAP = {  # any legacy/foreign group reference -> short name
     "Emby": "🚀 手动备用", "GitHub": "🇯🇵 日本日常",
