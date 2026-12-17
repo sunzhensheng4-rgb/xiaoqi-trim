@@ -2,7 +2,7 @@
 #!desc=iOS轻稳去广告 | 微信HTTPDNS放行+分层QUIC | 零银行MITM | 主流App精简防OOM | 版本 v1.24
 
 [Rule]
-DOMAIN-SUFFIX,push.apple.com,🍎 苹果系统（家宽优先）
+DOMAIN-SUFFIX,push.apple.com,🍎 苹果系统（台湾优先）
 AND,((PROTOCOL,UDP),(DEST-PORT,443)),REJECT
 DOMAIN-WILDCARD,pangolin*.snssdk.com,REJECT
 DOMAIN-WILDCARD,minigame*-normal.zijieapi.com,REJECT
@@ -7435,9 +7435,9 @@ AND,((DOMAIN,lives.l.qq.com),(PROTOCOL,QUIC)),REJECT
 AND,((DOMAIN,pgdt.gtimg.cn),(PROTOCOL,QUIC)),REJECT
 AND,((DOMAIN-SUFFIX,gdt.qq.com),(PROTOCOL,QUIC)),REJECT
 AND,((DOMAIN-SUFFIX,l.qq.com),(NOT,((DOMAIN,fairplay.l.qq.com))),(PROTOCOL,QUIC)),REJECT
-DOMAIN,gateway.icloud.com.cn,🍎 苹果系统（家宽优先）
-DOMAIN-SUFFIX,icloud.com.cn,🍎 苹果系统（家宽优先）
-DOMAIN,updates.cdn-apple.com,🍎 苹果系统（家宽优先）
+DOMAIN,gateway.icloud.com.cn,🍎 苹果系统（台湾优先）
+DOMAIN-SUFFIX,icloud.com.cn,🍎 苹果系统（台湾优先）
+DOMAIN,updates.cdn-apple.com,🍎 苹果系统（台湾优先）
 URL-REGEX,^https?:\/\/emby\.bbqwq\.com(?::\d+)?\/(?:[Ee]mby\/)?(?:[Uu]sers\/[0-9a-fA-F]+\/)?(?:[Vv]ideos|[Aa]udio|[Ii]tems|[Pp]layed[Ii]tems|[Ff]avorite[Ii]tems|[Ss]hows)\/(?:64(?:2[1-9]|3\d|4[0-79]|5\d|6[0-24-7])|7(?:0(?:[23]\d|4[0-6])|1(?:7[5-9]|[89]\d)|2\d\d|3(?:[0-4]\d|5[0-5])|4(?:0[2-9]|[12]\d|3[01])|5(?:8[3-9]|9\d)|6(?:[0-4]\d|5[01]))|8(?:1(?:5[7-9]|[6-9]\d)|2(?:[0-5]\d|6[0-2])))(?:[/?#]|$),🚀 手动备用（兜底入口）
 URL-REGEX,^https?:\/\/emby\.bbqwq\.com(?::\d+)?\/[^?#]*\?(?:[^#]*&)?(?:(?:[Pp]arent[Ii]d|[Aa]ncestor[Ii]ds|[Ii]tem[Ii]d)=|[Ii]ds=(?:[^&#]*(?:%2[Cc]|\x2c))?|[Mm]edia[Ss]ource[Ii]d=mediasource_)(?:64(?:2[1-9]|3\d|4[0-79]|5\d|6[0-24-7])|7(?:0(?:[23]\d|4[0-6])|1(?:7[5-9]|[89]\d)|2\d\d|3(?:[0-4]\d|5[0-5])|4(?:0[2-9]|[12]\d|3[01])|5(?:8[3-9]|9\d)|6(?:[0-4]\d|5[01]))|8(?:1(?:5[7-9]|[6-9]\d)|2(?:[0-5]\d|6[0-2])))(?:[%&#\x2c]|$),🚀 手动备用（兜底入口）
 DOMAIN-SUFFIX,graph.facebook.com,🌐 Muse（Meta/Facebook）
