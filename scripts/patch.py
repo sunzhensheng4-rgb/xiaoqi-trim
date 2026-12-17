@@ -17,7 +17,7 @@ Transformations, each derived from spec:
     only ads die). Other ad rejects stay.
  3. Bank/JD/Caiyun-wrapper scripts + MITM entries stripped (no decrypting
     banking, no JD splash fight, no download-wrapper resurrection).
- 4. Apple home-first fallback (repair v24, 2026-12-18: user corrected home first, not direct; Apple fallback order home/US2/US1/Taiwan02/DIRECT last, module Apple rules incl. push point at the Apple group whose head is the home node. v23 direct-first superseded, do not sync. v22 short group-name remarks; v19 Apple 100% direct, 2026-12-17): every Apple suffix
+ 4. Apple Taiwan-first fallback (repair v25, 2026-12-18: user ordered the two new Taiwan home nodes first, then fallback; Apple fallback order TaiwanANYTLS/TaiwanVMESS/home/US2/US1/Taiwan02/DIRECT last, module Apple rules incl. push point at the renamed Apple group. v24 home-first superseded, do not sync. v22 short group-name remarks; v19 Apple 100% direct, 2026-12-17): every Apple suffix
     (apple.com/icloud.com/mzstatic/aaplimg/itunes/cdn-apple/
     icloud-content/me.com/mac.com/apple-dns.net/apple-cloudkit.com/
     apple-mapkit.com/cloudkit.com/apple.com.cn/icloud.com.cn/
@@ -646,7 +646,7 @@ def _merge_extras(text):
             _k, _p = _simple_matcher(ln)
             if _p.startswith("REJECT"):
                 continue  # v19: merged extras must not reject Apple
-            ln = ln.rsplit(",", 1)[0] + ",🍎 苹果系统（家宽优先）"
+            ln = ln.rsplit(",", 1)[0] + ",🍎 苹果系统（台湾优先）"
         if ln.lower().replace(" ", "") == "domain,iacc.qq.com,reject":
             continue
         if "iasdkauth" in ln.lower():
@@ -863,7 +863,7 @@ def transform(text: str) -> str:
         if _is_apple(ln):  # v24: push too -> Apple group (home head), still sorted first
             if policy.startswith("REJECT"):
                 continue  # v19: module must never reject Apple
-            parts[-1] = policy = "🍎 苹果系统（家宽优先）"
+            parts[-1] = policy = "🍎 苹果系统（台湾优先）"
             ln = ",".join(parts)
         # Foreign whitelist DIRECT in upstream bypasses the scheme entirely
         # (module rules run first): github.com DIRECT caused 34 dial
