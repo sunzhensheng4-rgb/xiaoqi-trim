@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Clean-room module patch generator (v5). Repair v37 full-audit cleanup (v36 PDD bottom-tab jq syntax fix).
+"""Clean-room module patch generator (v5). Repair v38 JD-Yangche/Autohome splash (v37 full-audit cleanup).
 
 What this is: a from-scratch transformer that takes the upstream XiaoQi
 sgmodule (third-party ad-blocking scripts/rules) and rewrites it to Sun's
@@ -479,6 +479,20 @@ PDD_BODY_REWRITES = (
     r"http-response-jq ^https:\/\/m\.pinduoduo\.net\/proxy\/api\/api\/alexa\/homepage\/hub "
     r"""'if .result.bottom_tabs then .result.bottom_tabs |= map(select((.link // "") | test("index.html|chat_list.html|personal.html"))) else . end | if .result.buffer_bottom_tabs then .result.buffer_bottom_tabs |= map(select((.link // "") | test("index.html|chat_list.html|personal.html"))) else . end | if .bottom_tabs then .bottom_tabs |= map(select((.link // "") | test("index.html|chat_list.html|personal.html"))) else . end | if .buffer_bottom_tabs then .buffer_bottom_tabs |= map(select((.link // "") | test("index.html|chat_list.html|personal.html"))) else . end | del(.result.bottom_skin, .bottom_skin, .result.selected, .selected)'""",
 )
+
+# v38 JD Yangche splash (log 2026-12-18 10:45: jch_* on
+# api.m.jd.com, jd_v2 unchanged on jch_nv_index_config /
+# jch_nv_index_tab_skin / jch_nv_index_data; splash config rides
+# those responses, no yangche-specific domain exists). jq-clean
+# splash/launch/advert/popup keys recursively, core fields kept.
+JD_YANGCHE_BODY_REWRITES = (
+    r"http-response-jq ^https:\/\/api\.m\.jd\.com\/client\.action\?functionId=jch_nv_index_config "
+    r"""'walk(if type == "object" then with_entries(select(.key | test("splash|launch|advert|popup|openscreen|kaiping"; "i") | not)) else . end)'""",
+    r"http-response-jq ^https:\/\/api\.m\.jd\.com\/client\.action\?functionId=jch_nv_index_tab_skin "
+    r"""'walk(if type == "object" then with_entries(select(.key | test("splash|launch|advert|popup|openscreen|kaiping|skin"; "i") | not)) else . end)'""",
+    r"http-response-jq ^https:\/\/api\.m\.jd\.com\/client\.action\?functionId=jch_nv_index_data "
+    r"""'walk(if type == "object" then with_entries(select(.key | test("splash|launch|advert|popup|openscreen|kaiping"; "i") | not)) else . end)'""",
+)
 # v33 PDD stage-1: Titan private long-connection bypasses HTTPS;
 # reject the Titan/longlink/QUIC/api-ipv6/xg host families on both
 # PDD domains so config falls back to the MITM-visible HTTPS hub.
@@ -570,8 +584,8 @@ PURIFY_REWRITES = (
     # 58 brand-ad material / log beacon on 58cdn only
     r"^https?:\/\/[^\/]+\.58cdn\.com\.cn\/(brandads|log)\/ - reject-200",
     # Autohome ad image dirs only
-    r"^https?:\/\/(app2|img2)\.autoimg\.cn\/apppdfs\/ - reject-img",
-    r"^https?:\/\/(app2|img2)\.autoimg\.cn\/admdfs\/ - reject-img",
+    r"^https?:\/\/[^\/]+\.autoimg\.cn\/apppdfs\/ - reject-img",
+    r"^https?:\/\/[^\/]+\.autoimg\.cn\/admdfs\/ - reject-img",
     # Ctrip landing-share mobads (fmz200 exact)
     r"^https?:\/\/mbd\.baidu\.com\/newspage\/api\/getmobads\?page\=landingshare - reject",
     # Dida upgrade-ad config (fmz200 MapLocal {} -> reject-dict)
@@ -597,7 +611,7 @@ PURIFY_MOCKS = (
     r"^https?:\/\/rms\.meituan\.com\/api\/v\d\/rmsmina\/c\/queryWechatAdvertisement" ' data-type=text data="{}" header="Content-Type:application/json"',
     # JD splash material dirs only (fmz200 babel/mobilecms)
     r"^https?:\/\/m\.360buyimg\.com\/babel\/jfs\/t1\/[0-9]{6}\/[0-9]{2}\/[0-9]{5}\/[0-9]{6}\/.*\.jpg" ' data-type=text data=" "',
-    r"^https?:\/\/m\.360buyimg\.com\/mobilecms\/s1125x2436_jfs\/" ' data-type=text data=" "',
+    r"^https?:\/\/m\.360buyimg\.com\/mobilecms\/s[0-9]+x[0-9]+_jfs\/" ' data-type=text data=" "',
     # 58 beehive ad placement (fmz200 exact, empty dict)
     r"^https?:\/\/beehiveapi\.58\.com\/adplace\/zcm" ' data-type=text data="{}" header="Content-Type:application/json"',
     # Qingju starimg ad images only (fmz200 exact path)
@@ -635,7 +649,7 @@ PURIFY_HOSTS = ("home.mi.com", "mea.meitudata.com", "ios.wps.cn",
                 "m.360buyimg.com", "img*.360buyimg.com",
                 "dinamicx.alibabausercontent.com",
                 "beehiveapi.58.com", "*.58cdn.com.cn",
-                "app2.autoimg.cn", "img2.autoimg.cn",
+                "app2.autoimg.cn", "img2.autoimg.cn", "*.autoimg.cn",
                 "mbd.baidu.com", "pt-starimg.didistatic.com",
                 "*.umetrip.com.cn", "config-service.seeyouyima.com",
                 "x.seeyouyima.com", "*.kingsoft-office-service.com",
@@ -1511,6 +1525,7 @@ def transform(text: str) -> str:
                 cleaned.extend(PDD_MOCKS)
             if s == "[Body Rewrite]":
                 cleaned.extend(PDD_BODY_REWRITES)
+                cleaned.extend(JD_YANGCHE_BODY_REWRITES)
             if s == "[URL Rewrite]":
                 cleaned.append(CMCC_SPLASH)
                 cleaned.append(CMCC_MATERIAL)
