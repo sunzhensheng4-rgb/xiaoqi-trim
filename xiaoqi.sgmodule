@@ -7622,12 +7622,8 @@ http-response ^https?:\/\/iacc\.qq\.com\/ header-replace Alt-Svc clear
 ^https?:\/\/lban\.spdb\.com\.cn\/mspmk-web-component\/getAdvertisementList\.ah - reject-200
 ^https?:\/\/v\.icbc\.com\.cn\/userfiles\/Resources\/WAP\/advertisement\/ - reject-200
 ^https?:\/\/gab\.122\.gov\.cn\/eapp\/m\/sysquery\/adver - reject-200
-^https?:\/\/(csc|osg)-service\.sgcc\.com\.cn:\\d+\/emss-pfa-appset-front\/bootpageoutter\/ data-type=text data="{}" header="Content-Type:application/json"
-^https?:\/\/mcmm\.caiyun\.feixin\.10086\.cn(?::80)?\/mcmm\/api\/(IAdvert|v\\d\/getAdverts) data-type=text data="{}" header="Content-Type:application/json"
-^https?:\/\/ad\.mcloud\.139\.com\/advertapi\/adv-filter\/adv-filter\/AdInfoFilter\/getAdInfos data-type=text data="{}" header="Content-Type:application/json"
 ^https?:\/\/app\.58\.com\/api\/home\/(advertising|appadv)\/ - reject-200
 ^https?:\/\/app\.58\.com\/api\/home\/invite\/popupAdv - reject-200
-^https?:\/\/api\.caiyunapp\.com\/v1\/activity data-type=text data="{}" header="Content-Type:application/json"
 # --- 番茄小说 ---
 ^https?:\/\/.+\.byteimg.com/tos-cn-i-1yzifmftcy\/(.+)-jpeg\.jpeg - reject
 ^https?:\/\/.+\.snssdk\.com\/video\/play\/1\/toutiao\/.+\/mp4 - reject
@@ -8082,6 +8078,10 @@ http-response ^https?:\/\/rdelivery\.qq\.com\/v1\/sdkconfig\/get "tab_gray":true
 ^https?:\/\/y\.gtimg\.cn\/music\/common\/upload\/t_splash_info data-type=text data="{}" header="Content-Type:application/json"
 ^https?:\/\/music\.y\.qq\.com\/maproxy\/getPbCompressAd data-type=text data="{}" header="Content-Type:application/json"
 ^https?:\/\/acs\.m\.taobao\.com\/gw\/mtop\.alibaba\.mos\.app\.homepage\.launch data-type=text data="{}" header="Content-Type:application/json"
+^https?:\/\/(csc|osg)-service\.sgcc\.com\.cn:\\d+\/emss-pfa-appset-front\/bootpageoutter\/ data-type=text data="{}" header="Content-Type:application/json"
+^https?:\/\/mcmm\.caiyun\.feixin\.10086\.cn(?::80)?\/mcmm\/api\/(IAdvert|v\\d\/getAdverts) data-type=text data="{}" header="Content-Type:application/json"
+^https?:\/\/ad\.mcloud\.139\.com\/advertapi\/adv-filter\/adv-filter\/AdInfoFilter\/getAdInfos data-type=text data="{}" header="Content-Type:application/json"
+^https?:\/\/api\.caiyunapp\.com\/v1\/activity data-type=text data="{}" header="Content-Type:application/json"
 # --- HTTPDNS 本地应答置空 ---
 # --- 应用/小程序广告接口本地 Mock ---
 (?i)^https://api\.xiangji\.qq\.com/splash$ data-type=text data="{}" header="Content-Type:application/json"
