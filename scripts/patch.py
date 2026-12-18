@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Clean-room module patch generator (v5). Repair v28 PDD QUIC.
+"""Clean-room module patch generator (v5). Repair v30 web-wide purify.
 
 What this is: a from-scratch transformer that takes the upstream XiaoQi
 sgmodule (third-party ad-blocking scripts/rules) and rewrites it to Sun's
@@ -207,6 +207,44 @@ Transformations, each derived from spec:
     api.yangkeduo.com, mobile.yangkeduo.com to force TCP (same
     mechanism as SPDB/CMCC/Dida/Tencent Video). No domain reject,
     shopping API paths untouched.
+25. Full-app purify v29 (2026-12-18 user: every app core-only, e.g.
+    PDD shopping only, no video/recommend/live). Audit of generated
+    v28 module vs fmz200 blockAds (730 apps): PDD already deep
+    (bottom_tabs cut to index/chat/personal, homepage/personal/order
+    jq cleaning, splash triple + QUIC), Didi deep (homepage/usercenter
+    jq, activity rejects), Taobao/Xianyu/Gaode/Meituan/JD/Zhuanzhuan/
+    Caiyun/AliyunDrive/12306 script-cleaned. Real gaps with public
+    fmz200 evidence added in PURIFY_REWRITES: Mijia home.mi.com
+    recommendation banner/carousel/myTab/openingBanner (device
+    control untouched), Meitu mea.meitudata.com/kaiping splash,
+    WPS ios.wps.cn/ad-statistics-service, Meituan s3plus linglong
+    splash material + ocean-blk config, Xianyu playboy.recommend/1.0
+    message-page recommend, Dida /ad/* widened + www adstat (ride
+    API untouched). DingTalk alicdn large-image reject NOT added:
+    gw/img.alicdn.com also serves Taobao/Xianyu product images,
+    dimension-based reject risks killing shopping images. Douyin/
+    Pipixia: byte SDK rejects already present, feed itself is the
+    product, no public core-only rule. Banks/government/elevator
+    apps untouched beyond existing splash lines.
+26. Web-wide purify v30 (2026-12-18 user: search whole web, kill all
+    killable, core only). Six category searches across fmz200/
+    blackmatrix7/kelee/ddgksf2013/ZenmoFeiShi, deduped vs generated
+    v29 (8600 lines). Added only evidenced gaps: SPDB OpenScreenAdv
+    + getAdvertisementList (fmz200), ICBC v.icbc advertisement
+    reject-200 (fmz200), 12123 gab.122 sysquery/adver (fmz200),
+    UnionPay switch.cup.com.cn domain reject (fmz200), State Grid
+    bootpageoutter MapLocal {} (fmz200, wide cache/selectInfo lines
+    NOT added), Mobile Cloud IAdvert/getAdverts/getAdInfos MapLocal
+    (fmz200, cardConfig/letter NOT added), 58 app.58 home
+    advertising/appadv/popupAdv (fmz200/blackmatrix7), Caiyun
+    api.caiyunapp v1/activity MapLocal (fmz200). DingTalk alicdn
+    large-image regex still NOT added (kills Taobao/Xianyu product
+    images). No-source apps listed in delivery report, nothing
+    guessed: QQ/QQ Zone/Douyin body/CCTV/Yuanbao, QQ/Alibaba mail,
+    CamScanner, Miaojian, Anjuke/BOSS/SF-knight/charging/driving,
+    Hisense/Dingdong/Zhangtong/Yongsheng/ChanganQiyuan/Fengniao/
+    Chezhiwang/elevator apps, Aishandong/tax/Shenneng/ChanganFinance/
+    AntAfu/Alipay, 1688-specific/DouyinMall/Doushengsheng/JD-Yangche.
 """
 import pathlib, re, sys, urllib.request
 
@@ -288,6 +326,8 @@ EXTRA_REJECTS = tuple(f"DOMAIN,{d},REJECT" for d in (
     # the dedicated Tencent Video script can rewrite its response.
     "info4.video.qq.com", "info6.video.qq.com",
     "monitor.music.qq.com", "stat6.y.qq.com",
+    # v30 UnionPay ad switch domain (fmz200)
+    "switch.cup.com.cn",
 ))
 SPLASH_FALLBACKS = (
     r"^https?:\/\/(guide-)?acs\.m\.taobao\.com\/gw\/mtop\.taobao\.wireless\.home\.splash\.awesome\.get"
@@ -318,6 +358,41 @@ PDD_QUIC_RULES = tuple(
     for h in ("api.pinduoduo.com", "api.yangkeduo.com",
               "mobile.yangkeduo.com")
 )
+# v29 full-app purify gaps (fmz200 blockAds evidence; core paths untouched)
+PURIFY_REWRITES = (
+    # Mijia: home recommendation/banner/opening only, device control kept
+    r"^https?:\/\/home\.mi\.com\/cgi-op\/api\/v1\/recommendation\/(banner|carousel\/banners|myTab|openingBanner) - reject-dict",
+    r"^https?:\/\/home\.mi\.com\/cgi-op\/api\/v1\/resource\/realtime\/openingBanner - reject-dict",
+    # Meitu splash
+    r"^https?:\/\/mea\.meitudata\.com\/kaiping - reject",
+    # WPS: upstream ad-statistics line exists but was trimmed as
+    # uninstalled-app; v29 keeps it via _APP_KEEP wps.cn instead.
+    # Meituan splash material/config (flowplus domain already REJECT)
+    r"^https?:\/\/s3plus\.meituan\.net\/v\d\/\w+\/linglong\/\w+\.(gif|jpg|mp4) - reject-200",
+    r"^https?:\/\/s3plus\.meituan\.net\/ocean-blk-index\/index\/blk_conf_\d+\.json - reject-dict",
+    # Xianyu message-page recommend (2.0 jq already merged)
+    r"^https?:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.playboy\.recommend\/1\.0 - reject",
+    # Dida: widen splash paths to all /ad/* + adstat, ride API untouched
+    r"^https?:\/\/capis(-\d)?\.didapinche\.com\/ad\/ - reject",
+    r"^https?:\/\/www\.didapinche\.com\/app\/adstat\/ - reject",
+    # --- v30 web-wide gaps (fmz200/blackmatrix7 evidence) ---
+    r"^https?:\/\/wap\.spdb\.com\.cn\/mspmk-web-homeassist\/OpenScreenAdv\.ah - reject-200",
+    r"^https?:\/\/lban\.spdb\.com\.cn\/mspmk-web-component\/getAdvertisementList\.ah - reject-200",
+    r"^https?:\/\/v\.icbc\.com\.cn\/userfiles\/Resources\/WAP\/advertisement\/ - reject-200",
+    r"^https?:\/\/gab\.122\.gov\.cn\/eapp\/m\/sysquery\/adver - reject-200",
+    r"^https?:\/\/(csc|osg)-service\.sgcc\.com\.cn:\\d+\/emss-pfa-appset-front\/bootpageoutter\/" ' data-type=text data="{}" header="Content-Type:application/json"',
+    r"^https?:\/\/mcmm\.caiyun\.feixin\.10086\.cn(?::80)?\/mcmm\/api\/(IAdvert|v\\d\/getAdverts)" ' data-type=text data="{}" header="Content-Type:application/json"',
+    r"^https?:\/\/ad\.mcloud\.139\.com\/advertapi\/adv-filter\/adv-filter\/AdInfoFilter\/getAdInfos" ' data-type=text data="{}" header="Content-Type:application/json"',
+    r"^https?:\/\/app\.58\.com\/api\/home\/(advertising|appadv)\/ - reject-200",
+    r"^https?:\/\/app\.58\.com\/api\/home\/invite\/popupAdv - reject-200",
+    r"^https?:\/\/api\.caiyunapp\.com\/v1\/activity" ' data-type=text data="{}" header="Content-Type:application/json"',
+)
+PURIFY_HOSTS = ("home.mi.com", "mea.meitudata.com", "ios.wps.cn",
+                "s3plus.meituan.net", "www.didapinche.com",
+                "wap.spdb.com.cn", "v.icbc.com.cn", "gab.122.gov.cn",
+                "osg-service.sgcc.com.cn", "csc-service.sgcc.com.cn",
+                "mcmm.caiyun.feixin.10086.cn", "app.58.com",
+                "api.caiyunapp.com")
 TENCENT_VIDEO_HOSTS = ("iacc.qq.com", "i.video.qq.com",
                        "config.ab.qq.com", "rdelivery.qq.com")
 # --- repair v15: SPDB splash (see docstring item 19) ---
@@ -568,6 +643,8 @@ _APP_KEEP = (
     "jd.com", "360buy", "jingdong", "autohome", "autoimg",  # JD/Autohome (v10)
     "xiaomi", "mijia", "miui", "huami", "mi.com",          # Xiaomi
     "meitu", "spotify", "tiktok", "musical.ly",            # Meitu/Spotify/TikTok
+    "wps.cn",                                              # WPS v29
+    "icbc", "sgcc", "58.com",                              # v30 ICBC/StateGrid/58
     "umeng", "getui", "igetui", "gdt.qq", "adview",        # generic ad SDKs
     "jpush", "jiguang", "pangle", "talkingdata",
     "appsflyer", "doubleclick", "googlesyndication",
@@ -582,7 +659,7 @@ _APP_KEEP = (
     "baichuan", "mob.com", "adjust.com", "branch.io",
 )
 _APP_DROP = ("weixin", "wechat", "servicewechat", "tenpay",
-             "icbc", "ccb.com", "abchina", "bankcomm",
+             "ccb.com", "abchina", "bankcomm",  # icbc removed v30: only v.icbc advertisement line kept
              "cmbchina", "psbc", "boc.cn", "citicbank",
              "cebbank", "hxb.com", "cib.com", "pingan.com",
              "dbankcloud")
@@ -950,6 +1027,7 @@ def transform(text: str) -> str:
                 cleaned.append(CMCC_MATERIAL)
                 cleaned.extend(SPDB_SPLASH)
                 cleaned.extend(DIDA_SPLASH)
+                cleaned.extend(PURIFY_REWRITES)
             continue
         norm = ln.lower().replace("\\", "")
         if "iasdkauth" in norm:
@@ -987,7 +1065,7 @@ def transform(text: str) -> str:
     def _add_hosts(ln):
         if not ln.strip().lower().startswith("hostname"):
             return ln
-        for h in CMCC_HOSTS + TENCENT_VIDEO_HOSTS + SPDB_HOSTS + ("capis*.didapinche.com",):
+        for h in CMCC_HOSTS + TENCENT_VIDEO_HOSTS + SPDB_HOSTS + PURIFY_HOSTS + ("capis*.didapinche.com",):
             if h not in ln:
                 ln += f", {h}"
         return ln
