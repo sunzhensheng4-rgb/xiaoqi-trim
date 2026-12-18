@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Clean-room module patch generator (v5). Repair v27 splash fill.
+"""Clean-room module patch generator (v5). Repair v28 PDD QUIC.
 
 What this is: a from-scratch transformer that takes the upstream XiaoQi
 sgmodule (third-party ad-blocking scripts/rules) and rewrites it to Sun's
@@ -197,6 +197,16 @@ Transformations, each derived from spec:
     + fmz200 cleanup; MITM host already merged, QUIC forced TCP).
     DingTalk: only adashx stats rejects exist publicly, no splash
     endpoint evidence -- nothing guessed, office hosts untouched.
+24. PDD QUIC v28 (2026-12-18 log 09:16): v27 synced 09:14:27
+    (rewrites 864->867), JD/Dida hits after, PDD still zero module
+    hits. Generated module audit: cappuccino/splash triple-covered
+    (reject-200 + reject + MapLocal {}) and MITM hosts present, but
+    upstream QUIC reject covers only api.pinduoduo.com, not
+    api.yangkeduo.com -- splash over yangkeduo QUIC bypasses MITM
+    entirely. Add UDP/443 AND-rejects for api.pinduoduo.com,
+    api.yangkeduo.com, mobile.yangkeduo.com to force TCP (same
+    mechanism as SPDB/CMCC/Dida/Tencent Video). No domain reject,
+    shopping API paths untouched.
 """
 import pathlib, re, sys, urllib.request
 
@@ -300,6 +310,13 @@ DIDA_SPLASH = (
 )
 DIDA_QUIC_RULES = (
     "AND,((DOMAIN-SUFFIX,didapinche.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT",
+)
+# v28 PDD: upstream QUIC reject misses api.yangkeduo.com; force TCP on
+# the three MITM hosts so splash MapLocal/scripts see the request.
+PDD_QUIC_RULES = tuple(
+    f"AND,((DOMAIN,{h}),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT"
+    for h in ("api.pinduoduo.com", "api.yangkeduo.com",
+              "mobile.yangkeduo.com")
 )
 TENCENT_VIDEO_HOSTS = ("iacc.qq.com", "i.video.qq.com",
                        "config.ab.qq.com", "rdelivery.qq.com")
@@ -906,7 +923,7 @@ def transform(text: str) -> str:
         seen.add(ln)
         kept.append((policy, ln))
 
-    for ln in EXTRA_REJECTS + SPDB_QUIC_RULES + CMCC_QUIC_RULES + DIDA_QUIC_RULES:
+    for ln in EXTRA_REJECTS + SPDB_QUIC_RULES + CMCC_QUIC_RULES + DIDA_QUIC_RULES + PDD_QUIC_RULES:
         if ln not in seen:
             seen.add(ln); kept.append(("REJECT", ln))
     push = [ln for pol, ln in kept if "push.apple.com" in ln]
