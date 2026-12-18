@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Clean-room module patch generator (v5). Repair v30 web-wide purify.
+"""Clean-room module patch generator (v5). Repair v31 skipped-line fix (v30 web-wide purify).
 
 What this is: a from-scratch transformer that takes the upstream XiaoQi
 sgmodule (third-party ad-blocking scripts/rules) and rewrites it to Sun's
@@ -380,11 +380,16 @@ PURIFY_REWRITES = (
     r"^https?:\/\/lban\.spdb\.com\.cn\/mspmk-web-component\/getAdvertisementList\.ah - reject-200",
     r"^https?:\/\/v\.icbc\.com\.cn\/userfiles\/Resources\/WAP\/advertisement\/ - reject-200",
     r"^https?:\/\/gab\.122\.gov\.cn\/eapp\/m\/sysquery\/adver - reject-200",
+    r"^https?:\/\/app\.58\.com\/api\/home\/(advertising|appadv)\/ - reject-200",
+    r"^https?:\/\/app\.58\.com\/api\/home\/invite\/popupAdv - reject-200",
+)
+# v31: these four empty-dict mocks are Map Local format (same as
+# CMCC startInit mock); v30 put them in PURIFY_REWRITES -> [URL Rewrite]
+# and the app skipped all 4 as malformed. They belong in [Map Local].
+PURIFY_MOCKS = (
     r"^https?:\/\/(csc|osg)-service\.sgcc\.com\.cn:\\d+\/emss-pfa-appset-front\/bootpageoutter\/" ' data-type=text data="{}" header="Content-Type:application/json"',
     r"^https?:\/\/mcmm\.caiyun\.feixin\.10086\.cn(?::80)?\/mcmm\/api\/(IAdvert|v\\d\/getAdverts)" ' data-type=text data="{}" header="Content-Type:application/json"',
     r"^https?:\/\/ad\.mcloud\.139\.com\/advertapi\/adv-filter\/adv-filter\/AdInfoFilter\/getAdInfos" ' data-type=text data="{}" header="Content-Type:application/json"',
-    r"^https?:\/\/app\.58\.com\/api\/home\/(advertising|appadv)\/ - reject-200",
-    r"^https?:\/\/app\.58\.com\/api\/home\/invite\/popupAdv - reject-200",
     r"^https?:\/\/api\.caiyunapp\.com\/v1\/activity" ' data-type=text data="{}" header="Content-Type:application/json"',
 )
 PURIFY_HOSTS = ("home.mi.com", "mea.meitudata.com", "ios.wps.cn",
@@ -1022,6 +1027,7 @@ def transform(text: str) -> str:
                 cleaned.append(CMCC_STARTINIT_MOCK)
                 cleaned.extend(YS7_MOCKS)
                 cleaned.extend(SPLASH_FALLBACKS)
+                cleaned.extend(PURIFY_MOCKS)
             if s == "[URL Rewrite]":
                 cleaned.append(CMCC_SPLASH)
                 cleaned.append(CMCC_MATERIAL)
