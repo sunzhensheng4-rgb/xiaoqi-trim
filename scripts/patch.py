@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Clean-room module patch generator (v5). Repair v35 splash-root-cause cleanup (v34 PDD/JD bypass).
+"""Clean-room module patch generator (v5). Repair v36 PDD bottom-tab jq syntax fix (v35 splash-root-cause cleanup).
 
 What this is: a from-scratch transformer that takes the upstream XiaoQi
 sgmodule (third-party ad-blocking scripts/rules) and rewrites it to Sun's
@@ -316,6 +316,29 @@ Transformations, each derived from spec:
     bottom_tabs fallback, del bottom_skin/selected, and if the
     filtered tab list would drop below 2 the original is kept
     (never break the tab bar). Stage-2 bare-IP ranges NOT added.
+29. PDD bottom-tab jq syntax v36 (2026-12-18 screenshot 10:25:
+    module skipped exactly 1 line, generated line 7946, the v32/33
+    bottom-tab http-response-jq -- that skip is why the video tab
+    survived). Audit vs the 152 accepted jq lines in the same
+    generated module: def/as-$ /test/ // /del-multi/|= all appear
+    in accepted lines, but >=, the [?#] class and the nested
+    non-capturing groups in the host pattern appear ONLY in the
+    skipped line. Root cause proven locally with jq 1.7: the old
+    test string contains a single-backslash dot escape, which is
+    an invalid escape inside a jq double-quoted string (jq needs
+    the doubled form); jq rejects the whole expression at parse
+    time, matching the app skip. The old expression with only
+    that escape doubled parses and cleans correctly. Rewrite in the upstream-proven style of the
+    fmz200 hub line already accepted in this module
+    (.result.bottom_tabs? |= map(select(...))): four simple
+    single-host patterns (no nested groups), jq using only
+    if/then/else, |=, map/select, //, test and multi-arg del,
+    all constructs
+    present in accepted lines. No def, no variable, no >=,
+    no [?#]. Link test keeps index/chat_list/personal with any
+    query suffix. Trade-off: the >=2-tab guard is dropped; the
+    upstream IN-whitelist line has run without it, and a skipped
+    line cleans nothing at all.
 """
 import pathlib, re, sys, urllib.request
 
@@ -439,11 +462,19 @@ PDD_QUIC_RULES = tuple(
 # jq (link index/chat_list/personal only) on all four host forms;
 # cached bottom_tabs config may need one reinstall to refetch.
 PDD_BODY_REWRITES = (
-    # v33 precise: anchored link test (index.html.evil no longer
-    # passes), root-level bottom_tabs fallback, del
-    # bottom_skin/selected, filtered <2 tabs -> keep original.
-    r"http-response-jq ^https:\/\/(?:api\.(?:pinduoduo|yangkeduo)\.com|(?:mobile\.yangkeduo\.com|m\.pinduoduo\.net)\/proxy\/api)\/api\/alexa\/homepage\/hub"
-    r""" 'def keep: if type=="array" then (map(select((.link // "") | test("^/?(index|chat_list|personal)\.html([?#]|$)"))) as $f | if ($f|length)>=2 then $f else . end) else . end; (if .result.bottom_tabs then .result.bottom_tabs |= keep else . end) | (if .result.buffer_bottom_tabs then .result.buffer_bottom_tabs |= keep else . end) | (if .bottom_tabs then .bottom_tabs |= keep else . end) | (if .buffer_bottom_tabs then .buffer_bottom_tabs |= keep else . end) | del(.result.bottom_skin, .bottom_skin, .result.selected, .selected)'""",
+    # v36: screenshot-proven skip fix. Four simple single-host
+    # patterns + upstream-style jq only (if/else, |=, map/select, //,
+    # test, multi-arg del -- all in accepted lines). The old
+    # def/>=/[?#]/nested-group line was skipped by the app,
+    # so the bottom tabs were never cleaned.
+    r"http-response-jq ^https:\/\/api\.pinduoduo\.com\/api\/alexa\/homepage\/hub "
+    r"""'if .result.bottom_tabs then .result.bottom_tabs |= map(select((.link // "") | test("index.html|chat_list.html|personal.html"))) else . end | if .result.buffer_bottom_tabs then .result.buffer_bottom_tabs |= map(select((.link // "") | test("index.html|chat_list.html|personal.html"))) else . end | if .bottom_tabs then .bottom_tabs |= map(select((.link // "") | test("index.html|chat_list.html|personal.html"))) else . end | if .buffer_bottom_tabs then .buffer_bottom_tabs |= map(select((.link // "") | test("index.html|chat_list.html|personal.html"))) else . end | del(.result.bottom_skin, .bottom_skin, .result.selected, .selected)'""",
+    r"http-response-jq ^https:\/\/api\.yangkeduo\.com\/api\/alexa\/homepage\/hub "
+    r"""'if .result.bottom_tabs then .result.bottom_tabs |= map(select((.link // "") | test("index.html|chat_list.html|personal.html"))) else . end | if .result.buffer_bottom_tabs then .result.buffer_bottom_tabs |= map(select((.link // "") | test("index.html|chat_list.html|personal.html"))) else . end | if .bottom_tabs then .bottom_tabs |= map(select((.link // "") | test("index.html|chat_list.html|personal.html"))) else . end | if .buffer_bottom_tabs then .buffer_bottom_tabs |= map(select((.link // "") | test("index.html|chat_list.html|personal.html"))) else . end | del(.result.bottom_skin, .bottom_skin, .result.selected, .selected)'""",
+    r"http-response-jq ^https:\/\/mobile\.yangkeduo\.com\/proxy\/api\/api\/alexa\/homepage\/hub "
+    r"""'if .result.bottom_tabs then .result.bottom_tabs |= map(select((.link // "") | test("index.html|chat_list.html|personal.html"))) else . end | if .result.buffer_bottom_tabs then .result.buffer_bottom_tabs |= map(select((.link // "") | test("index.html|chat_list.html|personal.html"))) else . end | if .bottom_tabs then .bottom_tabs |= map(select((.link // "") | test("index.html|chat_list.html|personal.html"))) else . end | if .buffer_bottom_tabs then .buffer_bottom_tabs |= map(select((.link // "") | test("index.html|chat_list.html|personal.html"))) else . end | del(.result.bottom_skin, .bottom_skin, .result.selected, .selected)'""",
+    r"http-response-jq ^https:\/\/m\.pinduoduo\.net\/proxy\/api\/api\/alexa\/homepage\/hub "
+    r"""'if .result.bottom_tabs then .result.bottom_tabs |= map(select((.link // "") | test("index.html|chat_list.html|personal.html"))) else . end | if .result.buffer_bottom_tabs then .result.buffer_bottom_tabs |= map(select((.link // "") | test("index.html|chat_list.html|personal.html"))) else . end | if .bottom_tabs then .bottom_tabs |= map(select((.link // "") | test("index.html|chat_list.html|personal.html"))) else . end | if .buffer_bottom_tabs then .buffer_bottom_tabs |= map(select((.link // "") | test("index.html|chat_list.html|personal.html"))) else . end | del(.result.bottom_skin, .bottom_skin, .result.selected, .selected)'""",
 )
 # v33 PDD stage-1: Titan private long-connection bypasses HTTPS;
 # reject the Titan/longlink/QUIC/api-ipv6/xg host families on both
