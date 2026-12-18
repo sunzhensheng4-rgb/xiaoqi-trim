@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Clean-room module patch generator (v5). Repair v33 deep-audit fill (v32 PDD bottom-tab hosts).
+"""Clean-room module patch generator (v5). Repair v35 splash-root-cause cleanup (v34 PDD/JD bypass).
 
 What this is: a from-scratch transformer that takes the upstream XiaoQi
 sgmodule (third-party ad-blocking scripts/rules) and rewrites it to Sun's
@@ -469,6 +469,23 @@ PDD_HTTPDNS_RULES = tuple(
     r'AND,((URL-REGEX,"^https?:\/\/[^\/]+\/ngrtt\/"),(USER-AGENT,"*pinduoduo*")),REJECT',
     r'AND,((URL-REGEX,"^https?:\/\/[^\/]+\/ngrtt\?"),(USER-AGENT,"*pinduoduo*")),REJECT',
     'USER-AGENT,"*pinduoduo*httpdns*",REJECT',
+    # v34: log 2026-12-18 10:02 HTTPDNS went to /v3/d on a bare
+    # IP and was answered 502 upstream, not rejected: upstream
+    # AND rule only covers /d. Widen to /v2/d and /v3/d (native
+    # module HAR evidence), v4 and v6 forms.
+    r'AND,((URL-REGEX,"^http:\/\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\/(?:d\d?|v[23]\/d)(?:\?|$)",extended-matching),(USER-AGENT,"*com.xunmeng.pinduoduo*")),REJECT',
+    r'AND,((URL-REGEX,"^http:\/\/\[[0-9a-fA-F:]+\]\/(?:d\d?|v[23]\/d)(?:\?|$)",extended-matching),(USER-AGENT,"*com.xunmeng.pinduoduo*")),REJECT',
+    # v34 JD: log 10:04 api.m.jd.com sessions with no TLS name
+    # (ECH) relayed untouched, jd_v2 unchanged; force TCP so
+    # more sessions take the MITM-visible path, splash material
+    # mocks widened to any size dir / image ext above.
+    "AND,((DOMAIN,api.m.jd.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT",
+    "AND,((DOMAIN,m.360buyimg.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT",
+    # v34 titan exact host REJECT-NO-DROP pre-matching (native
+    # module shape: fast fail -> HTTPS fallback, no drop storm)
+    # v34 autohome splash material: force TCP so reject-img sees it
+    "AND,((DOMAIN-WILDCARD,*autoimg.cn),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT",
+    "AND,((DOMAIN-SUFFIX,autohome.com.cn),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT",
 )
 # v33 PDD MapLocal hedges on the four hub host forms: popup /
 # lucky-prefetch / live red-dot answer empty dict, gather banner
@@ -511,7 +528,7 @@ PURIFY_REWRITES = (
     # --- v33 deep-audit narrow gaps (fmz200 evidence; core kept) ---
     # Meituan awp/ddplus ad config/material (fmz200 exact)
     r"^https?:\/\/awp-assets\.meituan\.net\/hfe\/fep\/\w+\.json - reject",
-    r"^https?:\/\/ddplus\.meituan\.net\/v\d\/mss_\w+\/(?>ehc|titansx|ddblue|edfu)\/ - reject",
+    r"^https?:\/\/ddplus\.meituan\.net\/v\d\/mss_\w+\/(?:ehc|titansx|ddblue|edfu)\/ - reject",
     # JD ad image path only (product images untouched)
     r"^https?:\/\/img\d*\.360buyimg\.com\/[^?]*jddjadvertise - reject-img",
     # Xianyu home kingkong ad slot on dinamicx CDN
