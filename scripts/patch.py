@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Clean-room module patch generator (v5).
+"""Clean-room module patch generator (v5). Repair v27 splash fill.
 
 What this is: a from-scratch transformer that takes the upstream XiaoQi
 sgmodule (third-party ad-blocking scripts/rules) and rewrites it to Sun's
@@ -188,6 +188,15 @@ Transformations, each derived from spec:
     (mobile-banking main host) touched. Cached splash material
     may still show until the app refreshes its cache; no
     reinstall of the banking app is required or advised.
+23. Splash fill v27 (2026-12-18 log 09:03-09:08): PDD/Dida/DingTalk/
+    1688 zero traffic in log (cached splash); JD script ran unchanged
+    (splash functionId in body). Public evidence adds only: 1688
+    mtop.alibaba.mos.app.homepage.launch MapLocal {} (blackmatrix7
+    Advertising reject-200), Dida capis*.didapinche.com /ad/boot,
+    /ad/cx/startup, /adbase URL-reject (blackmatrix7 AdvertisingLite
+    + fmz200 cleanup; MITM host already merged, QUIC forced TCP).
+    DingTalk: only adashx stats rejects exist publicly, no splash
+    endpoint evidence -- nothing guessed, office hosts untouched.
 """
 import pathlib, re, sys, urllib.request
 
@@ -279,6 +288,18 @@ SPLASH_FALLBACKS = (
     ' data-type=text data="{}" header="Content-Type:application/json"',
     r"^https?:\/\/music\.y\.qq\.com\/maproxy\/getPbCompressAd"
     ' data-type=text data="{}" header="Content-Type:application/json"',
+    # v27 1688 splash launch (blackmatrix7 Advertising)
+    r"^https?:\/\/acs\.m\.taobao\.com\/gw\/mtop\.alibaba\.mos\.app\.homepage\.launch"
+    ' data-type=text data="{}" header="Content-Type:application/json"',
+)
+# v27 Dida splash paths only (blackmatrix7 AdvertisingLite + fmz200);
+# core ride API paths untouched, MITM capis* already in merged hosts.
+DIDA_SPLASH = (
+    r"^https?:\/\/capis(-?\w*)?\.didapinche\.com\/ad\/(boot|cx\/startup)\? - reject",
+    r"^https?:\/\/capis(-\d)?\.didapinche\.com\/adbase - reject",
+)
+DIDA_QUIC_RULES = (
+    "AND,((DOMAIN-SUFFIX,didapinche.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT",
 )
 TENCENT_VIDEO_HOSTS = ("iacc.qq.com", "i.video.qq.com",
                        "config.ab.qq.com", "rdelivery.qq.com")
@@ -515,7 +536,7 @@ _APP_KEEP = (
     "amemv", "iesdouyin", "pipix", "bytedance", "zijieapi",
     "volcengine", "bytecdn", "pglstatp", "pangolin",
     "pinduoduo", "yangkeduo",                              # Pinduoduo
-    "didi", "xiaojukeji",                                  # Didi
+    "didi", "xiaojukeji", "didapinche",  # Didi/Dida v27                                  # Didi
     "ctrip", "trip.com", "umetrip",                        # Ctrip
     "12306", "spdb",                                       # 12306 / SPDB only
     "alipay", "antgroup", "antfin",                        # Alipay
@@ -885,7 +906,7 @@ def transform(text: str) -> str:
         seen.add(ln)
         kept.append((policy, ln))
 
-    for ln in EXTRA_REJECTS + SPDB_QUIC_RULES + CMCC_QUIC_RULES:
+    for ln in EXTRA_REJECTS + SPDB_QUIC_RULES + CMCC_QUIC_RULES + DIDA_QUIC_RULES:
         if ln not in seen:
             seen.add(ln); kept.append(("REJECT", ln))
     push = [ln for pol, ln in kept if "push.apple.com" in ln]
@@ -911,6 +932,7 @@ def transform(text: str) -> str:
                 cleaned.append(CMCC_SPLASH)
                 cleaned.append(CMCC_MATERIAL)
                 cleaned.extend(SPDB_SPLASH)
+                cleaned.extend(DIDA_SPLASH)
             continue
         norm = ln.lower().replace("\\", "")
         if "iasdkauth" in norm:
@@ -948,7 +970,7 @@ def transform(text: str) -> str:
     def _add_hosts(ln):
         if not ln.strip().lower().startswith("hostname"):
             return ln
-        for h in CMCC_HOSTS + TENCENT_VIDEO_HOSTS + SPDB_HOSTS:
+        for h in CMCC_HOSTS + TENCENT_VIDEO_HOSTS + SPDB_HOSTS + ("capis*.didapinche.com",):
             if h not in ln:
                 ln += f", {h}"
         return ln
