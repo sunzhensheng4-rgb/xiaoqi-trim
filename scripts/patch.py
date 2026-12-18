@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Clean-room module patch generator (v5). Repair v31 skipped-line fix (v30 web-wide purify).
+"""Clean-room module patch generator (v5). Repair v33 deep-audit fill (v32 PDD bottom-tab hosts).
 
 What this is: a from-scratch transformer that takes the upstream XiaoQi
 sgmodule (third-party ad-blocking scripts/rules) and rewrites it to Sun's
@@ -245,6 +245,77 @@ Transformations, each derived from spec:
     Hisense/Dingdong/Zhangtong/Yongsheng/ChanganQiyuan/Fengniao/
     Chezhiwang/elevator apps, Aishandong/tax/Shenneng/ChanganFinance/
     AntAfu/Alipay, 1688-specific/DouyinMall/Doushengsheng/JD-Yangche.
+27. Deep-audit fill v33 (2026-12-18): fix double-escaped digit class
+    in the State Grid / Mobile Cloud mocks (port/version never
+    matched); Ezviz api/i.ys7.com forced into MITM (mocks were
+    MITM-dead); DOMAIN,m.pinduoduo.net,REJECT dropped (whole-domain
+    reject ate the v32 bottom-tab jq branch on
+    m.pinduoduo.net/proxy/api); evidenced narrow gaps only, core
+    paths untouched: Meituan awp-assets/ddplus reject + img
+    goodsawardpic/bizad + rms queryWechatAdvertisement MapLocal
+    (+pd/img/ddplus/awp-assets and p*.meituan.net MITM, the
+    p-digit bizad/travelcube patterns were MITM-dead); Taobao
+    gw.alicdn.com MITM (existing gw|heic splash-size MapLocal was
+    half-dead); JD m/img*.360buyimg MITM + babel/mobilecms
+    MapLocal + jddjadvertise reject-img; Xianyu ishowshu goofish
+    circle.list/nearby.itemdetail scripts + dinamicx
+    fish_home_top_kingkong_new reject; 58 beehiveapi adplace/zcm
+    MapLocal + 58cdn brandads/log reject-200; Autohome
+    app2/img2.autoimg MITM + apppdfs/admdfs reject-img; Ctrip
+    mbd.baidu getmobads reject; Dida capis digit-suffix widened
+    (adbase + /ad/) + publish/api/upgrade reject-dict; Didi
+    didiAds pInTripLayout script (orphan branch in didiAds.js,
+    api.udache.com already MITM) + Qingju pt-starimg narrow
+    MapLocal/MITM; *.umetrip.com.cn MITM; Meiyou config-service
+    scripts (meiyou_ads.js has no $argument; defaults delete
+    launch/money-tab/httpdns only) + x.seeyouyima adx reject;
+    WPS *.kingsoft-office-service.com/ad reject (not the
+    whole-host fmz200 reject); CMCC Shandong m.sd.10086.cn
+    welcome + clientaccess.10086.cn startInit MapLocal {};
+    CCTV cdn.cmgadx.com/sdk/pool reject. _APP_KEEP gains the
+    installed-app keywords (1688/anjuke/58cdn/jinritemai/ecombd/
+    temai/lifeservices/dingtalk/intsig/camscanner/zhipin/cctv/
+    cntv/cmvideo/cmgadx/yuanbao/hunyuan/miaojian/qzone, plus
+    mbd.baidu/kingsoft so the new Ctrip/WPS lines survive trim).
+    _merge_extras now applies STRIP/_APP_DROP filtering to merged
+    tail lines and MITM hosts (uninstalled bank decryption
+    bankcomm/cmbchina/tenpay etc. dropped) with two standing
+    exemptions: WeChat mini-program lines (v12 full-intercept
+    order) and the v30 v.icbc advertisement line; _norm folds
+    case-flag/https-optional/trailing-query/version-digit, but
+    dedupe is action-aware (fix before delivery, 2026-12-18
+    audit: pattern-only key dropped a Xianyu my.adapter jq whose
+    action differed from the upstream same-endpoint line):
+    Body jq is exact-line dedupe only (v32 field set kept
+    whole), same-section URL/MapLocal/Header drop only on same
+    pattern + same action + keep not narrower, URL/MapLocal
+    cross-section kill lines and same type+endpoint scripts
+    still dedupe as before; exact
+    duplicate tail lines (Caiyun v1/activity mock x2) deduped in
+    transform. NOT done by design: ByteDance wide MITM, temai
+    reject, wide large-image rejects, Mobile Cloud
+    cardConfig/letter, QQ Zone comment lines, DIRECT-rule
+    overhaul, per-host QUIC dedupe.
+28. PDD video stage-1 (2026-12-18, Sun: video tab still present
+    on v32; deep-audit conclusion: Titan private long-connection
+    bypasses HTTPS, so hub config can arrive off the MITM path).
+    Force fallback to HTTPS: Titan/longlink/QUIC/api-ipv6/xg
+    host families on pinduoduo/yangkeduo REJECT (wildcard family
+    rules, superset of the 17 audited hostnames; exact numbered
+    hosts were not in the handoff, no hostnames guessed),
+    HTTPDNS IP-CIDR rejects (114.110.96.0/23, 101.35.204.35/32,
+    101.35.212.35/32, 81.69.130.131/32, 81.69.130.121/32,
+    121.5.84.85/32, no-resolve), /ngrtt/ HTTPDNS URL-REGEX AND
+    rules with UA widened to *pinduoduo* (AND-scoped, shopping
+    UA traffic untouched), existing httpdns/httpsdns UA prefix
+    rules widened to *httpdns*/*httpsdns*. MapLocal hedges on
+    the four hub host forms: vlayer_tab_popup/mhu_lucky_prefetch
+    and live_red_dot answer {}, gather banner paths answer {}
+    (banner slots dead). Bottom-tab jq precise link test
+    ^/?(index|chat_list|personal).html([?#]|$), root-level
+    bottom_tabs fallback, del bottom_skin/selected, and if the
+    filtered tab list would drop below 2 the original is kept
+    (never break the tab bar). Stage-2 bare-IP ranges NOT added.
 """
 import pathlib, re, sys, urllib.request
 
@@ -346,7 +417,7 @@ SPLASH_FALLBACKS = (
 # core ride API paths untouched, MITM capis* already in merged hosts.
 DIDA_SPLASH = (
     r"^https?:\/\/capis(-?\w*)?\.didapinche\.com\/ad\/(boot|cx\/startup)\? - reject",
-    r"^https?:\/\/capis(-\d)?\.didapinche\.com\/adbase - reject",
+    r"^https?:\/\/capis(-?\w*)?\.didapinche\.com\/adbase - reject",
 )
 DIDA_QUIC_RULES = (
     "AND,((DOMAIN-SUFFIX,didapinche.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT",
@@ -356,7 +427,62 @@ DIDA_QUIC_RULES = (
 PDD_QUIC_RULES = tuple(
     f"AND,((DOMAIN,{h}),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT"
     for h in ("api.pinduoduo.com", "api.yangkeduo.com",
-              "mobile.yangkeduo.com")
+              "mobile.yangkeduo.com", "m.pinduoduo.net")
+)
+# v32 PDD bottom tabs (2026-12-18 screenshot 09:29: 多多视频+元旦领券
+# still present, log zero PDD traffic, v31 synced 09:28 skip 0).
+# Existing bottom-tab cleaning only matches api.pinduoduo.com:
+# zirawell pdd.js script pattern + fmz200 jq whitelist both single-host,
+# and script filters by title (元旦领券 not in its list). Latest public
+# PDDPure module shows homepage/hub also served from api.yangkeduo.com
+# and (mobile.yangkeduo.com|m.pinduoduo.net)/proxy/api. Add whitelist
+# jq (link index/chat_list/personal only) on all four host forms;
+# cached bottom_tabs config may need one reinstall to refetch.
+PDD_BODY_REWRITES = (
+    # v33 precise: anchored link test (index.html.evil no longer
+    # passes), root-level bottom_tabs fallback, del
+    # bottom_skin/selected, filtered <2 tabs -> keep original.
+    r"http-response-jq ^https:\/\/(?:api\.(?:pinduoduo|yangkeduo)\.com|(?:mobile\.yangkeduo\.com|m\.pinduoduo\.net)\/proxy\/api)\/api\/alexa\/homepage\/hub"
+    r""" 'def keep: if type=="array" then (map(select((.link // "") | test("^/?(index|chat_list|personal)\.html([?#]|$)"))) as $f | if ($f|length)>=2 then $f else . end) else . end; (if .result.bottom_tabs then .result.bottom_tabs |= keep else . end) | (if .result.buffer_bottom_tabs then .result.buffer_bottom_tabs |= keep else . end) | (if .bottom_tabs then .bottom_tabs |= keep else . end) | (if .buffer_bottom_tabs then .buffer_bottom_tabs |= keep else . end) | del(.result.bottom_skin, .bottom_skin, .result.selected, .selected)'""",
+)
+# v33 PDD stage-1: Titan private long-connection bypasses HTTPS;
+# reject the Titan/longlink/QUIC/api-ipv6/xg host families on both
+# PDD domains so config falls back to the MITM-visible HTTPS hub.
+# Wildcard families are a superset of the 17 audited hostnames.
+PDD_TITAN_RULES = tuple(
+    f"DOMAIN-WILDCARD,*{fam}*.{dom},REJECT"
+    for fam in ("titan", "longlink", "quic", "api-ipv6")
+    for dom in ("pinduoduo.com", "yangkeduo.com")
+) + (
+    "DOMAIN,xg.yangkeduo.com,REJECT",
+    "DOMAIN,xg.pinduoduo.com,REJECT",
+    "DOMAIN-WILDCARD,*xg*.yangkeduo.com,REJECT",
+)
+# v33 PDD HTTPDNS: bare-IP HTTPDNS endpoints + /ngrtt/ path with
+# UA widened to *pinduoduo* (AND-scoped: only HTTPDNS-shaped
+# requests die, shopping traffic with the same UA untouched).
+PDD_HTTPDNS_RULES = tuple(
+    f"IP-CIDR,{cidr},REJECT,no-resolve" for cidr in (
+        "114.110.96.0/23", "101.35.204.35/32", "101.35.212.35/32",
+        "81.69.130.131/32", "81.69.130.121/32", "121.5.84.85/32")
+) + (
+    r'AND,((URL-REGEX,"^https?:\/\/[^\/]+\/ngrtt\/"),(USER-AGENT,"*pinduoduo*")),REJECT',
+    r'AND,((URL-REGEX,"^https?:\/\/[^\/]+\/ngrtt\?"),(USER-AGENT,"*pinduoduo*")),REJECT',
+    'USER-AGENT,"*pinduoduo*httpdns*",REJECT',
+)
+# v33 PDD MapLocal hedges on the four hub host forms: popup /
+# lucky-prefetch / live red-dot answer empty dict, gather banner
+# slots answer empty dict (banner dead, core paths untouched).
+_PDD_HUB_HOSTS = (r"(?:api\.(?:pinduoduo|yangkeduo)\.com|"
+                  r"(?:mobile\.yangkeduo\.com|m\.pinduoduo\.net)"
+                  r"\/proxy\/api)")
+PDD_MOCKS = tuple(
+    r"^https:\/\/" + _PDD_HUB_HOSTS + r"\/[^?]*" + kw
+    + ' data-type=text data="{}" header="Content-Type:application/json"'
+    for kw in ("vlayer_tab_popup", "mhu_lucky_prefetch", "live_red_dot")
+) + (
+    r"^https:\/\/" + _PDD_HUB_HOSTS + r"\/[^?]*gather[^?]*banner"
+    ' data-type=text data="{}" header="Content-Type:application/json"',
 )
 # v29 full-app purify gaps (fmz200 blockAds evidence; core paths untouched)
 PURIFY_REWRITES = (
@@ -373,7 +499,7 @@ PURIFY_REWRITES = (
     # Xianyu message-page recommend (2.0 jq already merged)
     r"^https?:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.playboy\.recommend\/1\.0 - reject",
     # Dida: widen splash paths to all /ad/* + adstat, ride API untouched
-    r"^https?:\/\/capis(-\d)?\.didapinche\.com\/ad\/ - reject",
+    r"^https?:\/\/capis(-?\w*)?\.didapinche\.com\/ad\/ - reject",
     r"^https?:\/\/www\.didapinche\.com\/app\/adstat\/ - reject",
     # --- v30 web-wide gaps (fmz200/blackmatrix7 evidence) ---
     r"^https?:\/\/wap\.spdb\.com\.cn\/mspmk-web-homeassist\/OpenScreenAdv\.ah - reject-200",
@@ -382,22 +508,89 @@ PURIFY_REWRITES = (
     r"^https?:\/\/gab\.122\.gov\.cn\/eapp\/m\/sysquery\/adver - reject-200",
     r"^https?:\/\/app\.58\.com\/api\/home\/(advertising|appadv)\/ - reject-200",
     r"^https?:\/\/app\.58\.com\/api\/home\/invite\/popupAdv - reject-200",
+    # --- v33 deep-audit narrow gaps (fmz200 evidence; core kept) ---
+    # Meituan awp/ddplus ad config/material (fmz200 exact)
+    r"^https?:\/\/awp-assets\.meituan\.net\/hfe\/fep\/\w+\.json - reject",
+    r"^https?:\/\/ddplus\.meituan\.net\/v\d\/mss_\w+\/(?>ehc|titansx|ddblue|edfu)\/ - reject",
+    # JD ad image path only (product images untouched)
+    r"^https?:\/\/img\d*\.360buyimg\.com\/[^?]*jddjadvertise - reject-img",
+    # Xianyu home kingkong ad slot on dinamicx CDN
+    r"^https?:\/\/dinamicx\.alibabausercontent\.com\/[^?]*fish_home_top_kingkong_new - reject",
+    # 58 brand-ad material / log beacon on 58cdn only
+    r"^https?:\/\/[^\/]+\.58cdn\.com\.cn\/(brandads|log)\/ - reject-200",
+    # Autohome ad image dirs only
+    r"^https?:\/\/(app2|img2)\.autoimg\.cn\/apppdfs\/ - reject-img",
+    r"^https?:\/\/(app2|img2)\.autoimg\.cn\/admdfs\/ - reject-img",
+    # Ctrip landing-share mobads (fmz200 exact)
+    r"^https?:\/\/mbd\.baidu\.com\/newspage\/api\/getmobads\?page\=landingshare - reject",
+    # Dida upgrade-ad config (fmz200 MapLocal {} -> reject-dict)
+    r"^https?:\/\/capis(-?\w*)?\.didapinche\.com\/publish\/api\/upgrade - reject-dict",
+    # Meiyou adx statistics/ad path only
+    r"^https?:\/\/x\.seeyouyima\.com\/adx\/ - reject",
+    # WPS kingsoft ad path only (fmz200 whole-host reject NOT used)
+    r"^https?:\/\/[^\/]+\.kingsoft-office-service\.com\/ad - reject",
+    # CCTV ad SDK pool config only
+    r"^https?:\/\/cdn\.cmgadx\.com\/sdk\/pool\/\w+\.json - reject",
 )
 # v31: these four empty-dict mocks are Map Local format (same as
 # CMCC startInit mock); v30 put them in PURIFY_REWRITES -> [URL Rewrite]
 # and the app skipped all 4 as malformed. They belong in [Map Local].
 PURIFY_MOCKS = (
-    r"^https?:\/\/(csc|osg)-service\.sgcc\.com\.cn:\\d+\/emss-pfa-appset-front\/bootpageoutter\/" ' data-type=text data="{}" header="Content-Type:application/json"',
-    r"^https?:\/\/mcmm\.caiyun\.feixin\.10086\.cn(?::80)?\/mcmm\/api\/(IAdvert|v\\d\/getAdverts)" ' data-type=text data="{}" header="Content-Type:application/json"',
+    r"^https?:\/\/(csc|osg)-service\.sgcc\.com\.cn:\d+\/emss-pfa-appset-front\/bootpageoutter\/" ' data-type=text data="{}" header="Content-Type:application/json"', 
+    r"^https?:\/\/mcmm\.caiyun\.feixin\.10086\.cn(?::80)?\/mcmm\/api\/(IAdvert|v\d\/getAdverts)" ' data-type=text data="{}" header="Content-Type:application/json"', 
     r"^https?:\/\/ad\.mcloud\.139\.com\/advertapi\/adv-filter\/adv-filter\/AdInfoFilter\/getAdInfos" ' data-type=text data="{}" header="Content-Type:application/json"',
     r"^https?:\/\/api\.caiyunapp\.com\/v1\/activity" ' data-type=text data="{}" header="Content-Type:application/json"',
+    # --- v33 MapLocal narrow gaps (fmz200 evidence) ---
+    # Meituan award/biz ad images + WeChat-ad query (empty dict)
+    r"^https?:\/\/img\.meituan\.net\/goodsawardpic\/\w+\.(gif|jpg|png\.webp)" ' data-type=tiny-gif',
+    r"^https?:\/\/img\.meituan\.net\/bizad\/" ' data-type=tiny-gif',
+    r"^https?:\/\/rms\.meituan\.com\/api\/v\d\/rmsmina\/c\/queryWechatAdvertisement" ' data-type=text data="{}" header="Content-Type:application/json"',
+    # JD splash material dirs only (fmz200 babel/mobilecms)
+    r"^https?:\/\/m\.360buyimg\.com\/babel\/jfs\/t1\/[0-9]{6}\/[0-9]{2}\/[0-9]{5}\/[0-9]{6}\/.*\.jpg" ' data-type=text data=" "',
+    r"^https?:\/\/m\.360buyimg\.com\/mobilecms\/s1125x2436_jfs\/" ' data-type=text data=" "',
+    # 58 beehive ad placement (fmz200 exact, empty dict)
+    r"^https?:\/\/beehiveapi\.58\.com\/adplace\/zcm" ' data-type=text data="{}" header="Content-Type:application/json"',
+    # Qingju starimg ad images only (fmz200 exact path)
+    r"^https?:\/\/pt-starimg\.didistatic\.com\/static\/starimg\/node\/.*\.(jpg|png|gif)" ' data-type=text data=" "',
+    # CMCC Shandong welcome + clientaccess startInit (empty dict,
+    # same anti-retry shape as the national startInit mock)
+    r"^https?:\/\/m\.sd\.10086\.cn\/(?:[^?]*\/)?welcome(?:\/|\?|$)" ' data-type=text data="{}" header="Content-Type:application/json"',
+    r"^https?:\/\/clientaccess\.10086\.cn\/biz-orange\/DN\/init\/startInit" ' data-type=text data="{}" header="Content-Type:application/json"',
+)
+# v33 script gaps: fmz200/ishowshu lines, unique names (duplicate
+# script names risk skipped lines), requires-body like upstream.
+PURIFY_SCRIPTS = (
+    # Xianyu circle headList + nearby recommend (ishowshu goofish.js)
+    r"xianyu_circle = type=http-response, pattern=^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.home\.circle\.list\/1\.0, script-path=https://raw.githubusercontent.com/ishowshu/qx/refs/heads/main/script/goofish.js, requires-body=1, max-size=-1, timeout=60",
+    r"xianyu_nearby = type=http-response, pattern=^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.nearby\.itemdetail\.enter\/1\.0, script-path=https://raw.githubusercontent.com/ishowshu/qx/refs/heads/main/script/goofish.js, requires-body=1, max-size=-1, timeout=60",
+    # Didi in-trip layout casper removal (didiAds.js orphan branch)
+    r"didiAds_pInTrip = type=http-response, pattern=^https?:\/\/api\.udache\.com\/gulfstream\/passenger-center\/v\d\/other\/pInTripLayout, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/didi/didiAds.js, requires-body=1, max-size=-1, timeout=60",
+    # Meiyou config launch/money-tab/httpdns (meiyou_ads.js, no
+    # $argument in script; defaults only, verified 2026-12-18)
+    r"meiyou_config_batch = type=http-response, pattern=^https:\/\/config-service\.seeyouyima\.com\/api\/configs\/batch\?, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/meiyou/meiyou_ads.js, requires-body=1, max-size=-1, timeout=60",
+    r"meiyou_config = type=http-response, pattern=^https:\/\/config-service\.seeyouyima\.com\/api\/configs\?, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/meiyou/meiyou_ads.js, requires-body=1, max-size=-1, timeout=60",
 )
 PURIFY_HOSTS = ("home.mi.com", "mea.meitudata.com", "ios.wps.cn",
                 "s3plus.meituan.net", "www.didapinche.com",
                 "wap.spdb.com.cn", "v.icbc.com.cn", "gab.122.gov.cn",
                 "osg-service.sgcc.com.cn", "csc-service.sgcc.com.cn",
                 "mcmm.caiyun.feixin.10086.cn", "app.58.com",
-                "api.caiyunapp.com")
+                "api.caiyunapp.com", "m.pinduoduo.net",
+                # v33 forced MITM hosts (added after narrowing, so
+                # they cannot be trimmed away; narrow hosts only)
+                "api.ys7.com", "i.ys7.com",
+                "pd.meituan.net", "img.meituan.net",
+                "ddplus.meituan.net", "awp-assets.meituan.net",
+                "p*.meituan.net", "gw.alicdn.com",
+                "m.360buyimg.com", "img*.360buyimg.com",
+                "dinamicx.alibabausercontent.com",
+                "beehiveapi.58.com", "*.58cdn.com.cn",
+                "app2.autoimg.cn", "img2.autoimg.cn",
+                "mbd.baidu.com", "pt-starimg.didistatic.com",
+                "*.umetrip.com.cn", "config-service.seeyouyima.com",
+                "x.seeyouyima.com", "*.kingsoft-office-service.com",
+                "m.sd.10086.cn", "clientaccess.10086.cn",
+                "cdn.cmgadx.com")
 TENCENT_VIDEO_HOSTS = ("iacc.qq.com", "i.video.qq.com",
                        "config.ab.qq.com", "rdelivery.qq.com")
 # --- repair v15: SPDB splash (see docstring item 19) ---
@@ -479,14 +672,14 @@ _COMMON_LABELS = {
     "doctor", "ticket", "tickets", "tour", "trip", "world", "city",
     "road", "park", "resort", "song", "songs", "album", "artist",
     "star", "fans", "team", "league", "cup", "race", "bus", "metro",
-    "taxi", "truck",
+    "taxi", "truck", "baidu",
 }
 _PATTERN_SECTIONS = ("[Header Rewrite]", "[URL Rewrite]",
                      "[Body Rewrite]", "[Map Local]", "[Script]")
 # Generic-host patterns whose intended target is only identifiable by
 # script name: 555Ad matches any host with /api/vN/movie/index_recommend,
 # its target entry is *.weilai555.com. Keep it explicitly.
-_GENERIC_PATTERN_HOSTS = {"weilai555.com"}
+_GENERIC_PATTERN_HOSTS = {"weilai555.com", "api.ys7.com", "i.ys7.com"}  # v33: Ezviz mocks must stay MITM-live
 
 def _pattern_of(section, ln):
     if section == "[Script]":
@@ -585,6 +778,10 @@ def _narrow_mitm(tail):
         parts = d.split(".")
         suffixes |= {".".join(parts[i:]) for i in range(len(parts) - 1)}
     blob = " ".join(hp.lower().replace("\\", "") for hp in host_parts)
+    pat_labels = set()
+    for hp in host_parts:
+        pat_labels |= {x for x in re.split(
+            r"[^a-z0-9]+", hp.lower().replace("\\", "")) if x}
     out = []
     for ln in tail:
         if ln.strip().lower().startswith("hostname"):
@@ -605,7 +802,7 @@ def _narrow_mitm(tail):
                 if core in _GENERIC_PATTERN_HOSTS \
                         or core in suffixes or any(p in literal for p in parents) \
                         or core in blob \
-                        or any(x in blob for x in labels):
+                        or any(x in pat_labels for x in labels):
                     keep.append(v)
             out.append(f"{key.strip()} = {', '.join(keep)}")
         else:
@@ -662,6 +859,13 @@ _APP_KEEP = (
     "sharesdk", "mobpush", "mobtech", "adchina",
     "domob", "adwo", "winads", "sharkmob", "airad",
     "baichuan", "mob.com", "adjust.com", "branch.io",
+    # v33 installed-app keywords (deep audit): rescue upstream
+    # lines for apps on the phone whose hosts match none above.
+    "1688", "anjuke", "58cdn", "jinritemai", "ecombd", "temai",
+    "lifeservices", "dingtalk", "intsig", "camscanner", "zhipin",
+    "cctv", "cntv", "cmvideo", "cmgadx", "yuanbao", "hunyuan",
+    "miaojian", "qzone",
+    "kingsoft",  # v33 WPS kingsoft lines survive trim
 )
 _APP_DROP = ("weixin", "wechat", "servicewechat", "tenpay",
              "ccb.com", "abchina", "bankcomm",  # icbc removed v30: only v.icbc advertisement line kept
@@ -684,7 +888,10 @@ def _trim_apps(tail):
             probe = pat.lower().replace("\\", "")
             if section == "[Script]":
                 probe = s.split("=")[0].lower() + " " + probe
-            if any(k in probe for k in _APP_DROP) or \
+            if any(k in probe for k in
+                   ("querywechatadvertisement", "getmobads")):
+                pass  # v33: Meituan/Ctrip ad endpoints, keep
+            elif any(k in probe for k in _APP_DROP) or \
                     not any(k in probe for k in _APP_KEEP):
                 continue
         out.append(ln)
@@ -736,6 +943,19 @@ def _simple_matcher(ln):
     return None, ""
 
 def _merge_extras(text):
+    # v33: merged extras bypassed STRIP/_APP_DROP (v12 merged after
+    # trim), so uninstalled-bank decryption (bankcomm/cmbchina/
+    # tenpay hosts + lines) rode along. Apply both lists to merged
+    # rules, tail patterns and MITM hosts, with two standing
+    # exemptions: WeChat mini-program lines (v12 full-intercept
+    # order, incl. wx/weixin merchant hosts) and icbc (v30 keeps
+    # only the v.icbc advertisement line). Probe is the pattern,
+    # not the whole line, so payload text cannot false-trigger.
+    _MERGE_DROP = tuple(k for k in STRIP + _APP_DROP
+                        if k not in ("weixin", "wechat", "icbc"))
+    def _merge_dropped(probe):
+        low = probe.lower().replace("\\", "")
+        return any(k in low for k in _MERGE_DROP)
     lines = text.splitlines()
     head, order, secs, cur = [], [], {}, None
     for ln in lines:
@@ -769,6 +989,10 @@ def _merge_extras(text):
             ln = ln.rsplit(",", 1)[0] + ",🍎 苹果系统（默认直连）"
         if ln.lower().replace(" ", "") == "domain,iacc.qq.com,reject":
             continue
+        if ln.lower().replace(" ", "") == "domain,m.pinduoduo.net,reject":
+            continue  # v33: see transform (bottom-tab jq branch)
+        if _merge_dropped(ln):
+            continue  # v33: uninstalled bank/STRIP merged rule
         if "iasdkauth" in ln.lower():
             continue
         if ln in exact:
@@ -808,15 +1032,13 @@ def _merge_extras(text):
               and _pol(ln) != "DIRECT"]
     secs["[Rule]"] = push + rejects + others + directs
     # --- tail sections ---
-    # Functional dedupe: normalized pattern already handled by an
-    # existing tail entry (any section) -> merged copy dropped, the
-    # field-running v11 entry is the one kept. Normalization folds
-    # m\d->m5, https?->https, (?:->( so kelee m5.amap scripts match
-    # upstream m\d.amap scripts on the same endpoint. Script entries
-    # whose literal endpoint path is a subset of an existing script
-    # pattern (remaining Gaode kelee scripts) are also dropped.
-    # Same-pattern Body jq lines deleting different fields are
-    # complementary, not duplicates, and are kept.
+    # Functional dedupe, action-aware (see _is_dup below):
+    # normalization folds m\d->m5, https?->https, (?:->( so kelee
+    # m5.amap scripts match upstream m\d.amap scripts on the same
+    # endpoint, but a merged line drops only when an existing line
+    # already does the same action on that endpoint. Same-pattern
+    # Body jq lines are complementary, not duplicates, and are
+    # kept whole (exact-line dedupe only).
     def _pat(sec, ln):
         if sec == "[Script]":
             m = re.search(r'pattern\s*=\s*"?([^",]+)', ln)
@@ -826,16 +1048,85 @@ def _merge_extras(text):
             return toks[1] if len(toks) > 1 else ln
         return toks[0] if toks else ln
     def _norm(p):
-        return p.replace(r"m\d", "m5").replace("https?", "https")                 .replace("(?:", "(")
-    _exist_pats = set()
+        # v33 folds: case flag, version digit (v1/v2 vs v-digit),
+        # trailing query/end anchors -- same endpoint written
+        # differently across upstream/collection is one duplicate.
+        p = p.replace(r"m\d", "m5").replace("https?", "https") \
+            .replace("(?:", "(").replace("(?i)", "")
+        p = re.sub(r"v\\d\+?", "vN", p)
+        p = re.sub(r"v\d+(?=[\/\.\?])", "vN", p)
+        p = p.rstrip("$")
+        if p.endswith(r"\?"):
+            p = p[:-2]
+        elif p.endswith("?"):
+            p = p[:-1]
+        return p
+    # v33 fix (before delivery): dedupe key includes the ACTION,
+    # not just the normalized endpoint. Pattern-only key dropped
+    # merged Body jq whose action differed from the upstream
+    # same-endpoint line (Xianyu my.adapter tool-grid rewrite).
+    # Rules: Body jq never pattern-deduped (exact line only via
+    # `seen` below; complementary by design, v32 field set kept
+    # whole); same-section URL/MapLocal/Header drop only on same
+    # normalized pattern + same canonical action + keep pattern
+    # not narrower ($-anchored / query-requiring keep does not
+    # cover an unanchored merged pattern); URL/MapLocal
+    # cross-section kill lines (reject vs mock on one endpoint)
+    # and same type+endpoint scripts still dedupe as in v33, so
+    # no line that was absent in v32 is introduced.
+    def _action(sec, ln):
+        _rest = ln.replace(_pat(sec, ln), "", 1).strip()
+        if sec == "[Map Local]":
+            if 'data="{}"' in _rest and "data-type=text" in _rest:
+                return ("mock-dict",)  # status 200/header are default
+            _rest = re.sub(r"\s*status-code=200(?=\s|$)", "", _rest)
+            return ("mock", " ".join(_rest.split()))
+        if sec == "[URL Rewrite]" and _rest == "- reject-dict":
+            return ("mock-dict",)
+        return (sec, " ".join(_rest.split()))
+    def _narrower(keep_pat, new_pat):
+        if keep_pat.endswith("$") and not new_pat.endswith("$"):
+            return True
+        if keep_pat.endswith(r"\?") and not new_pat.endswith(r"\?"):
+            return True
+        return False
+    _exist_pats = set()  # all sections, for coverage probes below
+    _exist_entries = []  # (sec, norm_pat, action, raw_pat)
     _exist_script_pats = []
+    _exist_script_keys = set()  # (type, norm_pat)
+    def _register(sec, ln):
+        _exist_pats.add(_norm(_pat(sec, ln)))
+        _exist_entries.append((sec, _norm(_pat(sec, ln)),
+                               _action(sec, ln), _pat(sec, ln)))
+        if sec == "[Script]":
+            _exist_script_pats.append(_norm(_pat(sec, ln)))
+            _m = re.search(r"type\s*=\s*([a-z-]+)", ln)
+            _exist_script_keys.add(
+                ((_m.group(1) if _m else ""),
+                 _norm(_pat(sec, ln))))
     for _sec in ("[Header Rewrite]", "[URL Rewrite]", "[Body Rewrite]",
                  "[Map Local]", "[Script]"):
         for _ln in secs.get(_sec, []):
             if _ln.strip():
-                _exist_pats.add(_norm(_pat(_sec, _ln)))
-                if _sec == "[Script]":
-                    _exist_script_pats.append(_norm(_pat(_sec, _ln)))
+                _register(_sec, _ln)
+    def _is_dup(sec, ln):
+        if sec == "[Body Rewrite]":
+            return False  # exact-line dedupe only (seen, below)
+        _np = _norm(_pat(sec, ln))
+        if sec == "[Script]":
+            _m = re.search(r"type\s*=\s*([a-z-]+)", ln)
+            return ((_m.group(1) if _m else ""), _np) \
+                in _exist_script_keys
+        _act, _raw = _action(sec, ln), _pat(sec, ln)
+        for _s, _p, _a, _r in _exist_entries:
+            if _p != _np:
+                continue
+            if _s == sec and _a == _act \
+                    and not _narrower(_r, _raw):
+                return True  # same endpoint + same action runs
+            if {_s, sec} == {"[URL Rewrite]", "[Map Local]"}:
+                return True  # kill line already covers endpoint
+        return False
     def _script_subset(ln):
         p = _norm(_pat("[Script]", ln))
         core = re.sub(r"\(.*?\).*", "", p).rstrip("\\?.$")
@@ -876,6 +1167,8 @@ def _merge_extras(text):
         for ln in extra_lines:
             if _is_apple(ln):
                 continue  # v19: merged extras must not touch Apple
+            if _merge_dropped(_pat(sec, ln)):
+                continue  # v33: uninstalled bank/STRIP merged line
             if sec == "[Script]" and \
                     ln.split("=")[0].strip() in _AMAP_DROP:
                 continue  # v13: exact duplicate of upstream coverage
@@ -886,8 +1179,8 @@ def _merge_extras(text):
                                     r"info\.amap\.com")
             if "iasdkauth" in ln.lower() or ln in seen:
                 continue
-            if _norm(_pat(sec, ln)) in _exist_pats:
-                continue  # same endpoint already handled in v11
+            if _is_dup(sec, ln):
+                continue  # same endpoint + same action already runs
             if sec == "[Script]" and _script_subset(ln):
                 continue  # endpoint subset of existing script
             if sec == "[Script]":
@@ -898,6 +1191,9 @@ def _merge_extras(text):
                 names.add(name)
             seen.add(ln)
             cur_lines.append(ln)
+            # Later merged copies of this endpoint+action drop
+            # too; Body jq and different-action lines stay.
+            _register(sec, ln)
         secs[sec] = cur_lines
         if sec not in order:
             order.append(sec)
@@ -911,6 +1207,8 @@ def _merge_extras(text):
         for v in (x.strip() for x in vals.split(",")):
             if v and not v.startswith("-") and _apple_host(v):
                 continue  # v19: Apple never decrypted (keep exclusions)
+            if v and not v.startswith("-") and _merge_dropped(v):
+                continue  # v33: no uninstalled-bank/STRIP decryption
             if v and v.lower() not in seen_h:
                 seen_h.add(v.lower())
                 hosts.append(v)
@@ -971,6 +1269,14 @@ def transform(text: str) -> str:
             continue
         if low.replace(" ","") == "domain,iacc.qq.com,reject":
             continue  # Tencent Video script must see iacc response
+        if ln.strip() == 'USER-AGENT,"httpdns*",REJECT':
+            ln = 'USER-AGENT,"*httpdns*",REJECT'  # v33: UA widened
+        if ln.strip() == 'USER-AGENT,"httpsdns*",REJECT':
+            ln = 'USER-AGENT,"*httpsdns*",REJECT'
+        if low.replace(" ","") == "domain,m.pinduoduo.net,reject":
+            continue  # v33: whole-domain reject ate the v32 bottom-
+            # tab jq branch on m.pinduoduo.net/proxy/api; QUIC AND-
+            # reject + MITM host + jq stay, shopping paths untouched
         if "ad.oceanengine.com" in low and policy == "DIRECT":
             continue  # Douyin ad engine was DIRECT upstream; REJECT via EXTRA
         if policy == "REJECT" and "ys7.com" in low.replace("\\", "") \
@@ -1005,7 +1311,7 @@ def transform(text: str) -> str:
         seen.add(ln)
         kept.append((policy, ln))
 
-    for ln in EXTRA_REJECTS + SPDB_QUIC_RULES + CMCC_QUIC_RULES + DIDA_QUIC_RULES + PDD_QUIC_RULES:
+    for ln in EXTRA_REJECTS + SPDB_QUIC_RULES + CMCC_QUIC_RULES + DIDA_QUIC_RULES + PDD_QUIC_RULES + PDD_TITAN_RULES + PDD_HTTPDNS_RULES:
         if ln not in seen:
             seen.add(ln); kept.append(("REJECT", ln))
     push = [ln for pol, ln in kept if "push.apple.com" in ln]
@@ -1018,6 +1324,8 @@ def transform(text: str) -> str:
     cleaned = []
     section = None
     ys7_banner_done = False
+    _tail_seen = set()  # v33: exact duplicate tail lines (Caiyun
+    # v1/activity mock was present twice) keep first occurrence only
     for ln in tail:
         s = ln.strip()
         if s.startswith("[") and s.endswith("]"):
@@ -1028,12 +1336,17 @@ def transform(text: str) -> str:
                 cleaned.extend(YS7_MOCKS)
                 cleaned.extend(SPLASH_FALLBACKS)
                 cleaned.extend(PURIFY_MOCKS)
+                cleaned.extend(PDD_MOCKS)
+            if s == "[Body Rewrite]":
+                cleaned.extend(PDD_BODY_REWRITES)
             if s == "[URL Rewrite]":
                 cleaned.append(CMCC_SPLASH)
                 cleaned.append(CMCC_MATERIAL)
                 cleaned.extend(SPDB_SPLASH)
                 cleaned.extend(DIDA_SPLASH)
                 cleaned.extend(PURIFY_REWRITES)
+            if s == "[Script]":
+                cleaned.extend(PURIFY_SCRIPTS)
             continue
         norm = ln.lower().replace("\\", "")
         if "iasdkauth" in norm:
@@ -1063,6 +1376,14 @@ def transform(text: str) -> str:
             continue  # v19: no script/rewrite/mock touches Apple
         elif not any(k in ln.lower() for k in STRIP) \
                 and not _is_dead(ln) and not _is_wrapper(ln):
+            if ln.strip() and not ln.strip().startswith("#"):
+                _key = (section, ln)
+                # ln in cleaned also catches duplicates of the
+                # lines inserted at section heads above (they bypass
+                # _tail_seen registration).
+                if _key in _tail_seen or ln in cleaned:
+                    continue
+                _tail_seen.add(_key)
             cleaned.append(ln)
     tail = _narrow_mitm(_trim_apps(cleaned))
     # CMCC splash host must be decrypted for the URL Rewrite path match;
@@ -1071,9 +1392,12 @@ def transform(text: str) -> str:
     def _add_hosts(ln):
         if not ln.strip().lower().startswith("hostname"):
             return ln
+        _have = {x.strip().lower() for x in
+                 ln.split("=", 1)[1].replace("%APPEND%", " ").split(",")}
         for h in CMCC_HOSTS + TENCENT_VIDEO_HOSTS + SPDB_HOSTS + PURIFY_HOSTS + ("capis*.didapinche.com",):
-            if h not in ln:
+            if h.lower() not in _have:
                 ln += f", {h}"
+                _have.add(h.lower())
         return ln
     tail = [_add_hosts(ln) for ln in tail]
     head = [ln for ln in head
