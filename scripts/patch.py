@@ -646,7 +646,7 @@ def _merge_extras(text):
             _k, _p = _simple_matcher(ln)
             if _p.startswith("REJECT"):
                 continue  # v19: merged extras must not reject Apple
-            ln = ln.rsplit(",", 1)[0] + ",🍎 苹果系统（台湾优先）"
+            ln = ln.rsplit(",", 1)[0] + ",🍎 苹果系统（默认直连）"
         if ln.lower().replace(" ", "") == "domain,iacc.qq.com,reject":
             continue
         if "iasdkauth" in ln.lower():
@@ -863,7 +863,7 @@ def transform(text: str) -> str:
         if _is_apple(ln):  # v24: push too -> Apple group (home head), still sorted first
             if policy.startswith("REJECT"):
                 continue  # v19: module must never reject Apple
-            parts[-1] = policy = "🍎 苹果系统（台湾优先）"
+            parts[-1] = policy = "🍎 苹果系统（默认直连）"
             ln = ",".join(parts)
         # Foreign whitelist DIRECT in upstream bypasses the scheme entirely
         # (module rules run first): github.com DIRECT caused 34 dial
