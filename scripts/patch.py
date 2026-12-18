@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Clean-room module patch generator (v5). Repair v36 PDD bottom-tab jq syntax fix (v35 splash-root-cause cleanup).
+"""Clean-room module patch generator (v5). Repair v37 full-audit cleanup (v36 PDD bottom-tab jq syntax fix).
 
 What this is: a from-scratch transformer that takes the upstream XiaoQi
 sgmodule (third-party ad-blocking scripts/rules) and rewrites it to Sun's
@@ -17,21 +17,24 @@ Transformations, each derived from spec:
     only ads die). Other ad rejects stay.
  3. Bank/JD/Caiyun-wrapper scripts + MITM entries stripped (no decrypting
     banking, no JD splash fight, no download-wrapper resurrection).
- 4. Apple Taiwan-first fallback (repair v25, 2026-12-18: user ordered the two new Taiwan home nodes first, then fallback; Apple fallback order TaiwanANYTLS/TaiwanVMESS/home/US2/US1/Taiwan02/DIRECT last, module Apple rules incl. push point at the renamed Apple group. v24 home-first superseded, do not sync. v22 short group-name remarks; v19 Apple 100% direct, 2026-12-17): every Apple suffix
+ 4. Apple default-direct (repair v26, 2026-12-18: user ordered Apple group manual-select, DIRECT first/default, proxy only when he switches; v37 adds push-apple.com.akadns.net to the Apple group and drops safebrowsing.apple rejects): every Apple suffix
     (apple.com/icloud.com/mzstatic/aaplimg/itunes/cdn-apple/
     icloud-content/me.com/mac.com/apple-dns.net/apple-cloudkit.com/
     apple-mapkit.com/cloudkit.com/apple.com.cn/icloud.com.cn/
     apple.news/shazam.com/appsto.re/apple.cn/icloud.cn/
-    apple.com.edgekey.net) -> Apple group, whose only member is
-    DIRECT in the scheme; push stays DIRECT first. Apple REJECT
+    apple.com.edgekey.net) -> Apple group (manual, DIRECT
+    default); push first. Apple REJECT
     rules (ads/analytics subdomains) are dropped, Apple
     script/rewrite/MapLocal/header lines are dropped, and Apple
     hosts are removed from MITM with explicit exclusions, so the
     module can neither reject, proxy, decrypt nor rewrite Apple
     system traffic. Trade-off accepted by user: Apple ads/
     analytics go direct unblocked.
- 5. Rule order: push (Apple group, DIRECT head) first, all REJECT before domestic DIRECT
-    (kill domestic ads first, then direct), matching the scheme.
+ 5. Rule order: push first, upstream whitelist DIRECT exceptions
+    (WeChat/push/DRM/SMS) next, then REJECT before domestic
+    DIRECT (kill domestic ads first, then direct). v37 audit
+    cleanup: SF MapLocal quote escape, core-kill whole-subdomain
+    rejects dropped, unreachable/shadowed rejects dropped.
  6. MITM hostname list: Kangli domains excluded, stripped apps removed.
  7. Duplicate rules dropped; same-matcher conflicting policies resolved
     in favour of REJECT for ads, DIRECT for the protected domestic list.
@@ -572,7 +575,6 @@ PURIFY_REWRITES = (
     # Ctrip landing-share mobads (fmz200 exact)
     r"^https?:\/\/mbd\.baidu\.com\/newspage\/api\/getmobads\?page\=landingshare - reject",
     # Dida upgrade-ad config (fmz200 MapLocal {} -> reject-dict)
-    r"^https?:\/\/capis(-?\w*)?\.didapinche\.com\/publish\/api\/upgrade - reject-dict",
     # Meiyou adx statistics/ad path only
     r"^https?:\/\/x\.seeyouyima\.com\/adx\/ - reject",
     # WPS kingsoft ad path only (fmz200 whole-host reject NOT used)
@@ -1041,6 +1043,8 @@ def _merge_extras(text):
             continue  # v33: see transform (bottom-tab jq branch)
         if _merge_dropped(ln):
             continue  # v33: uninstalled bank/STRIP merged rule
+        if "wxs.qq.com" in ln or "mobileDispatch" in ln:
+            continue  # v37: WeChat CDN / protected amdc
         if "iasdkauth" in ln.lower():
             continue
         if ln in exact:
@@ -1068,17 +1072,61 @@ def _merge_extras(text):
         k, pol = _simple_matcher(ln)
         if pol:
             return pol
-        return ln.rsplit(",", 1)[-1].strip()
+        parts = [x.strip() for x in ln.split(",")]
+        for x in parts:
+            if x.startswith("REJECT") or x == "DIRECT":
+                return x
+        return parts[-1] if parts else ""
     all_rules = rules + added_rules
     push = [ln for ln in all_rules if "push.apple.com" in ln]
+    # v37: whitelist DIRECTs (before first REJECT in the input
+    # order from transform) stay in front; see transform.
+    _wl, _sr = [], False
+    for ln in rules:
+        if _pol(ln).startswith("REJECT"):
+            _sr = True
+        elif _pol(ln) == "DIRECT" and not _sr and ln not in push:
+            _wl.append(ln)
     rejects = [ln for ln in all_rules
                if _pol(ln).startswith("REJECT") and ln not in push]
     directs = [ln for ln in all_rules
-               if _pol(ln) == "DIRECT" and ln not in push]
+               if _pol(ln) == "DIRECT" and ln not in push
+               and ln not in _wl]
     others = [ln for ln in all_rules if ln not in push
               and not _pol(ln).startswith("REJECT")
               and _pol(ln) != "DIRECT"]
-    secs["[Rule]"] = push + rejects + others + directs
+    _suf2, _rej3, _seen_norm, _kw2, _cidr = set(), [], set(), [], []
+    for _ln in rejects:
+        _norm_ln = _ln.replace(",extended-matching", "")
+        if _norm_ln in _seen_norm:
+            continue  # v37 semantic duplicate (extended flag only)
+        _seen_norm.add(_norm_ln)
+        _p0 = [x.strip() for x in _ln.split(",")]
+        if len(_p0) >= 3 and _p0[0] == "DOMAIN-KEYWORD":
+            if any(_k in _p0[1].lower() for _k in _kw2):
+                continue
+            _kw2.append(_p0[1].lower())
+        if len(_p0) >= 3 and _p0[0] in ("IP-CIDR", "IP-CIDR6"):
+            import ipaddress as _ip
+            try:
+                _net = _ip.ip_network(_p0[1], strict=False)
+            except ValueError:
+                _net = None
+            if _net is not None:
+                if any(_net.subnet_of(_n) for _n in _cidr
+                       if _n.version == _net.version):
+                    continue
+                _cidr.append(_net)
+        _p = [x.strip() for x in _ln.split(",")]
+        if len(_p) >= 3 and _p[0] in ("DOMAIN", "DOMAIN-SUFFIX"):
+            _d = _p[1].lower()
+            if any(_d == _s or _d.endswith("." + _s)
+                   for _s in _suf2):
+                continue
+            if _p[0] == "DOMAIN-SUFFIX":
+                _suf2.add(_d)
+        _rej3.append(_ln)
+    secs["[Rule]"] = push + _wl + _rej3 + others + directs
     # --- tail sections ---
     # Functional dedupe, action-aware (see _is_dup below):
     # normalization folds m\d->m5, https?->https, (?:->( so kelee
@@ -1217,6 +1265,13 @@ def _merge_extras(text):
                 continue  # v19: merged extras must not touch Apple
             if _merge_dropped(_pat(sec, ln)):
                 continue  # v33: uninstalled bank/STRIP merged line
+            if "sf-express" in ln and "module-config" in ln \
+                    and 'data="{"' in ln:
+                _a, _b = ln.split('data="', 1)
+                _body, _rest = _b.rsplit('" status-code', 1)
+                _body = _body.replace('\\"', "\x00").replace(
+                    '"', '\\"').replace("\x00", '\\"')
+                ln = _a + 'data="' + _body + '" status-code' + _rest
             if sec == "[Script]" and \
                     ln.split("=")[0].strip() in _AMAP_DROP:
                 continue  # v13: exact duplicate of upstream coverage
@@ -1260,6 +1315,10 @@ def _merge_extras(text):
             if v and v.lower() not in seen_h:
                 seen_h.add(v.lower())
                 hosts.append(v)
+    _wild = [h[2:].lower() for h in hosts if h.startswith("*.")]
+    hosts = [h for h in hosts if h.startswith("-")
+             or h.startswith("*")
+             or not any(h.lower().endswith("." + w) for w in _wild)]
     secs["[MITM]"] = ["hostname = %APPEND% " + ", ".join(hosts)]
     out = head
     for sec in order:
@@ -1274,13 +1333,15 @@ APPLE_SUFFIXES = ("apple.com", "icloud.com", "icloud-content.com",
                   "apple-cloudkit.com", "apple-mapkit.com",
                   "cloudkit.com", "apple.com.cn", "icloud.com.cn",
                   "apple.news", "shazam.com", "appsto.re",
-                  "apple.cn", "icloud.cn", "apple.com.edgekey.net")
+                  "apple.cn", "icloud.cn", "apple.com.edgekey.net",
+                   "push-apple.com.akadns.net", "safebrowsing.apple")
 
 def _is_apple(ln):
+    # v37: label-boundary match; substring match false-positived
+    # on foo.me.com.evil.com
     low = ln.lower().replace("\\", "")
-    return any(("." + s) in low or ("," + s) in low or ("//" + s) in low
-               or ("*." + s) in low or ("+" + s) in low
-               or low.strip().startswith(s)
+    return any(re.search(r"(?<![a-z0-9-])" + re.escape(s) +
+                         r"(?![a-z0-9.-])", low)
                for s in APPLE_SUFFIXES)
 
 def _apple_host(v):
@@ -1307,6 +1368,7 @@ def transform(text: str) -> str:
             tail.append(ln)
 
     kept, seen = [], set()
+    _whitelist, _seen_reject = [], False
     for ln in rules:
         low = ln.lower()
         parts = [p.strip() for p in ln.split(",")]
@@ -1314,6 +1376,25 @@ def transform(text: str) -> str:
         if any(k in low for k in STRIP) or _is_dead(ln) or _is_wrapper(ln):
             continue
         if policy == "REJECT" and any(k in low for k in PROTECTED):
+            continue
+        if policy.startswith("REJECT") and "wxs.qq.com" in low:
+            continue  # v37: WeChat moments CDN, never reject
+        # v37 core-kill audit: whole-subdomain REJECTs of installed
+        # apps with no ad evidence (WPS update/config/resource,
+        # 58 image CDN + push, CNTV/CCTV distribution, Taobao Temai
+        # shopping, UnionPay switch, Autohome idm, CMCC shortlink).
+        # Removing a REJECT only lets domestic traffic go DIRECT
+        # via the scheme; it cannot leak foreign traffic.
+        if policy.startswith("REJECT") and any(
+                d in low for d in (
+                    "moupdate10332052.wps.cn", "ic.wps.cn", "1.wps.cn",
+                    "minfo.wps.cn", "pcfg.wps.cn",
+                    "android-lrcresource.wps.cn", "mo.res.wpscdn.cn",
+                    "t1.58cdn.com.cn", "t2.58cdn.com.cn",
+                    "t3.58cdn.com.cn", "zzpush.58.com",
+                    "d.cntv.cn", "a.cctv.com", "temai.taobao.com",
+                    "switch.cup.com.cn", "idm.api.autohome.com.cn",
+                    "go.10086.cn")):
             continue
         if low.replace(" ","") == "domain,iacc.qq.com,reject":
             continue  # Tencent Video script must see iacc response
@@ -1358,16 +1439,59 @@ def transform(text: str) -> str:
             continue
         seen.add(ln)
         kept.append((policy, ln))
+        # v37: upstream whitelist DIRECTs sit before the first
+        # REJECT (global UDP443) on purpose -- WeChat/push/DRM/
+        # SMS-verification QUIC exemption. Sorting all REJECTs
+        # first silently killed 40 shadowed exceptions + the
+        # QUIC exemption. Preserve whitelist position.
+        if policy.startswith("REJECT"):
+            _seen_reject = True
+        elif policy == "DIRECT" and not _seen_reject:
+            _whitelist.append(ln)
 
-    for ln in EXTRA_REJECTS + SPDB_QUIC_RULES + CMCC_QUIC_RULES + DIDA_QUIC_RULES + PDD_QUIC_RULES + PDD_TITAN_RULES + PDD_HTTPDNS_RULES:
+    for ln in tuple(x for x in EXTRA_REJECTS if not any(
+            d in x for d in ("switch.cup.com.cn",
+                             "idm.api.autohome.com.cn",
+                             "go.10086.cn"))) + SPDB_QUIC_RULES + CMCC_QUIC_RULES + DIDA_QUIC_RULES + PDD_QUIC_RULES + PDD_TITAN_RULES + PDD_HTTPDNS_RULES:
         if ln not in seen:
             seen.add(ln); kept.append(("REJECT", ln))
     push = [ln for pol, ln in kept if "push.apple.com" in ln]
+    # v37 apple CDN: push CNAME target must follow the Apple group
+    _akadns = "DOMAIN-SUFFIX,push-apple.com.akadns.net,🍎 苹果系统（默认直连）"
+    if _akadns not in seen:
+        push.append(_akadns)
     rejects = [ln for pol, ln in kept if pol == "REJECT" and ln not in push]
-    directs = [ln for pol, ln in kept if pol == "DIRECT" and ln not in push]
+    directs = [ln for pol, ln in kept if pol == "DIRECT" and ln not in push
+               and ln not in _whitelist]
     others = [ln for pol, ln in kept
               if pol not in ("REJECT", "DIRECT") and ln not in push]
-    ordered = push + rejects + others + directs
+    # v37: drop REJECTs made unreachable by an earlier broader
+    # DOMAIN-SUFFIX REJECT (463 in v36; dead weight, memory).
+    _suf, _rej2 = set(), []
+    for _ln in rejects:
+        _p = [x.strip() for x in _ln.split(",")]
+        if len(_p) >= 3 and _p[0] in ("DOMAIN", "DOMAIN-SUFFIX"):
+            _d = _p[1].lower()
+            if any(_d == _s or _d.endswith("." + _s) for _s in _suf):
+                continue
+            if _p[0] == "DOMAIN-SUFFIX":
+                _suf.add(_d)
+        _rej2.append(_ln)
+    # v37: exact-domain DIRECT exceptions shadowed by a broader
+    # suffix/keyword REJECT (push/DRM/SMS/httpdns, 40 in v36)
+    # were dead after sorting; restore them before the rejects.
+    _kw = [x.strip().split(",")[1].lower() for x in _rej2
+           if x.startswith("DOMAIN-KEYWORD,")]
+    _exc = [ln for ln in directs
+            if ln.startswith(("DOMAIN,", "DOMAIN-WILDCARD,",
+                              "DOMAIN-SUFFIX,"))
+            and (any(ln.split(",")[1].lower() == _s or
+                     ln.split(",")[1].lower().endswith("." + _s)
+                     for _s in _suf)
+                 or any(_k in ln.split(",")[1].lower()
+                        for _k in _kw))]
+    directs = [ln for ln in directs if ln not in _exc]
+    ordered = push + _whitelist + _exc + _rej2 + others + directs
 
     cleaned = []
     section = None
@@ -1414,6 +1538,16 @@ def transform(text: str) -> str:
                       r"\/service\/entrance\/bannerInfo"
                       f' data-type=text data="{YS7_MOCK_BODY}"'
                       ' header="Content-Type:application/json"')
+        if "sf-express" in norm and "module-config" in norm \
+                and 'data="{"' in ln:
+            # v37: upstream SF MapLocal data JSON quotes are
+            # unescaped -> line skipped by the app. Escape inner
+            # quotes, preserving the mocked module config.
+            _a, _b = ln.split('data="', 1)
+            _body, _rest = _b.rsplit('" status-code', 1)
+            _body = _body.replace('\\"', "\x00").replace(
+                '"', '\\"').replace("\x00", '\\"')
+            ln = _a + 'data="' + _body + '" status-code' + _rest
         if ln.strip().lower().startswith("hostname"):
             key, _, vals = ln.partition("=")
             keep = [v.strip() for v in vals.split(",")
