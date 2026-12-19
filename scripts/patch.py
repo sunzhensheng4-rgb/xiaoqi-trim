@@ -351,6 +351,17 @@ Transformations, each derived from spec:
     sha256 02a6ca02046356740be8975f3e70a57d5f82edf00e11a1926dbf50a86ef85218) and emitted as data-type=text on the same pattern,
     no header added, nothing else changed. Generated module grows
     by ~103KB on that one line.
+31. WeChat official-account images v42 (2026-12-19): module
+    whitelist already DIRECTs mmbiz.qpic.cn/wx.qlogo.cn/
+    mmsns.qpic.cn/res.wx.qq.com and v37 dropped wxs.qq.com
+    rejects, but the scheme AWAvenue ad set re-rejects
+    wximg.wxs.qq.com + wxsnsdythumb.wxs.qq.com (cover/thumb
+    CDN), so covers blank while avatars (qlogo) show. Add
+    exact-domain DIRECT whitelist lines for the image hosts
+    only (wximg/wxsnsdythumb/mmbiz.qlogo.cn/mmecoa.qpic.cn/
+    thirdwx.qlogo.cn); module rules run before scheme rules.
+    wxa/wxsmw/wxsnsdy stay rejected; mini-program ad scripts
+    untouched.
 """
 import base64, pathlib, re, sys, urllib.request, zlib
 
@@ -1804,7 +1815,14 @@ def transform(text: str) -> str:
                  or any(_k in ln.split(",")[1].lower()
                         for _k in _kw))]
     directs = [ln for ln in directs if ln not in _exc]
-    ordered = push + _whitelist + _exc + _rej2 + others + directs
+    # v42: WeChat image CDN exact DIRECTs into the whitelist
+    # (before first REJECT) so they beat the scheme AWAvenue
+    # ad set; dedupe against existing whitelist lines.
+    _wx_img = [f"DOMAIN,{d},DIRECT" for d in (
+        "wximg.wxs.qq.com", "wxsnsdythumb.wxs.qq.com",
+        "mmbiz.qlogo.cn", "mmecoa.qpic.cn", "thirdwx.qlogo.cn")
+        if f"DOMAIN,{d},DIRECT" not in _whitelist]
+    ordered = push + _whitelist + _wx_img + _exc + _rej2 + others + directs
 
     cleaned = []
     section = None
