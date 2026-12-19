@@ -624,7 +624,7 @@ PURIFY_MOCKS = (
     r"^https?:\/\/rms\.meituan\.com\/api\/v\d\/rmsmina\/c\/queryWechatAdvertisement" ' data-type=text data="{}" header="Content-Type:application/json"',
     # JD splash material dirs only (fmz200 babel/mobilecms)
     r"^https?:\/\/m\.360buyimg\.com\/babel\/jfs\/t1\/[0-9]{6}\/[0-9]{2}\/[0-9]{5}\/[0-9]{6}\/.*\.jpg" ' data-type=text data=" "',
-    r"^https?:\/\/m\.360buyimg\.com\/mobilecms\/s[0-9]+x[0-9]+_jfs\/" ' data-type=text data=" "',
+    r"^https?:\/\/m\.360buyimg\.com\/mobilecms\/s(750x1334|828x1792|1125x2436|1170x2532|1179x2556|1206x2622|1242x2688|1284x2778|1290x2796|1320x2868)_jfs\/" ' data-type=text data=" "',
     # 58 beehive ad placement (fmz200 exact, empty dict)
     r"^https?:\/\/beehiveapi\.58\.com\/adplace\/zcm" ' data-type=text data="{}" header="Content-Type:application/json"',
     # Qingju starimg ad images only (fmz200 exact path)
