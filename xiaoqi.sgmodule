@@ -95,6 +95,11 @@ DOMAIN,tieba.baidu.com,DIRECT
 DOMAIN,tiebac.baidu.com,DIRECT
 DOMAIN,c.tieba.baidu.com,DIRECT
 DOMAIN,tbmsg.baidu.com,DIRECT
+DOMAIN,wximg.wxs.qq.com,DIRECT
+DOMAIN,wxsnsdythumb.wxs.qq.com,DIRECT
+DOMAIN,mmbiz.qlogo.cn,DIRECT
+DOMAIN,mmecoa.qpic.cn,DIRECT
+DOMAIN,thirdwx.qlogo.cn,DIRECT
 DOMAIN,gm.mmstat.com,DIRECT
 DOMAIN,wgo.mmstat.com,DIRECT
 DOMAIN,ucus.ucweb.com,DIRECT
