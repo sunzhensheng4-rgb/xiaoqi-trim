@@ -1,0 +1,85 @@
+name: Build MRS rulesets
+
+on:
+  schedule:
+    # UTC 20:30 = 北京时间次日 04:30
+    - cron: "30 20 * * *"
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/mrs.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download mihomo
+        run: |
+          curl -fsSL --retry 5 --retry-delay 5 -o mihomo.gz \
+            https://github.com/MetaCubeX/mihomo/releases/download/v1.19.36/mihomo-linux-amd64-compatible-v1.19.36.gz
+          gunzip -f mihomo.gz
+          chmod +x mihomo
+          ./mihomo -v
+
+      - name: Download upstream rulesets
+        run: |
+          curl -fsSL --retry 5 --retry-delay 5 -o awavenue.yaml \
+            https://cdn.jsdelivr.net/gh/TG-Twilight/AWAvenue-Ads-Rule@main/Filters/AWAvenue-Ads-Rule-Clash.yaml
+          curl -fsSL --retry 5 --retry-delay 5 -o domestic.txt \
+            https://ruleset.skk.moe/Clash/non_ip/domestic.txt
+          grep -q '^payload:' awavenue.yaml
+          grep -q '^DOMAIN-SUFFIX,' domestic.txt
+
+      - name: Convert skk domestic classical to domain yaml
+        run: |
+          python3 - <<'PY'
+          import string
+          out = []
+          for line in open('domestic.txt'):
+              line = line.strip()
+              if not line or line.startswith('#'):
+                  continue
+              t, v = line.split(',', 1)
+              if t == 'DOMAIN-SUFFIX':
+                  out.append(f"  - '+.{v}'")
+              elif t == 'DOMAIN':
+                  out.append(f"  - '{v}'")
+              elif t == 'DOMAIN-WILDCARD' and v == 'qhimgs?.com':
+                  # mrs domain trie cannot express single-char wildcard; enumerate a-z0-9
+                  for c in string.ascii_lowercase + string.digits:
+                      out.append(f"  - 'qhimgs{c}.com'")
+              else:
+                  raise SystemExit(f'unsupported rule: {line}')
+          open('domestic-domain.yaml', 'w').write('payload:\n' + '\n'.join(out) + '\n')
+          print('domestic entries:', len(out))
+          PY
+
+      - name: Build mrs
+        run: |
+          ./mihomo convert-ruleset domain yaml awavenue.yaml AWAvenue.mrs
+          ./mihomo convert-ruleset domain yaml domestic-domain.yaml SkkDomestic.mrs
+          ls -l AWAvenue.mrs SkkDomestic.mrs
+          # round-trip sanity check
+          ./mihomo convert-ruleset domain mrs AWAvenue.mrs aw-back.txt || true
+          ./mihomo convert-ruleset domain mrs SkkDomestic.mrs skk-back.txt || true
+          wc -l aw-back.txt skk-back.txt
+          [ "$(wc -l < aw-back.txt)" -ge 900 ]
+          [ "$(wc -l < skk-back.txt)" -ge 900 ]
+
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add AWAvenue.mrs SkkDomestic.mrs
+          if git diff --cached --quiet; then
+            echo "No changes, nothing to commit."
+          else
+            git commit -m "build: update AWAvenue.mrs and SkkDomestic.mrs $(date -u +%F)"
+            git push
+          fi
